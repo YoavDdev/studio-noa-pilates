@@ -1,0 +1,235 @@
+/**
+ * Access rules — pure, isomorphic (safe to import from client components,
+ * the proxy and server code). This is the ONE place that decides who may
+ * watch premium lessons. `src/lib/auth-helpers.ts` re-exports everything
+ * here and adds the server-side loaders.
+ *
+ * Profile fields and what they mean (see supabase/migrations/…lite_baseline.sql):
+ *   is_admin / user_type='admin' / subscription_id='Admin'  → admin
+ *   user_type                 'trial' (set at sign-up) | 'subscription' | 'free' | 'admin'
+ *   trial_start_date          start of the 30-day trial
+ *   paypal_subscription_id    the PayPal subscription this profile is bound to
+ *   subscription_id           same id while the subscription grants access, otherwise null;
+ *                             'Manual' = complimentary access granted by an admin (never touched by PayPal sync)
+ *   paypal_status             last known PayPal status: ACTIVE | APPROVED | CANCELLED | SUSPENDED | EXPIRED
+ *   cancellation_date         when the cancellation was requested
+ *   paypal_cancellation_date  ACCESS-UNTIL: end of the period already paid for
+ *                             (only meaningful while paypal_status = CANCELLED / EXPIRED)
+ *
+ * All of these are written only by the server (service role) — see src/lib/paypal.ts.
+ */
+
+export const TRIAL_DAYS = 30
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export type UserType = 'admin' | 'premium' | 'trial' | 'free' | 'none'
+
+/** The subset of a profile row the access rules read. Every field is optional so partial selects work. */
+export interface AccessProfile {
+  is_admin?: boolean | null
+  user_type?: string | null
+  subscription_id?: string | null
+  trial_start_date?: string | null
+  paypal_status?: string | null
+  paypal_subscription_id?: string | null
+  cancellation_date?: string | null
+  paypal_cancellation_date?: string | null
+}
+
+/** Columns to select when all you need is an access decision. */
+export const ACCESS_COLUMNS =
+  'is_admin, user_type, subscription_id, trial_start_date, paypal_status, paypal_subscription_id, cancellation_date, paypal_cancellation_date'
+
+export type AccessState =
+  | { kind: 'admin'; hasAccess: true }
+  /** Paying subscriber, renewing. */
+  | { kind: 'active'; hasAccess: true }
+  /** Cancelled, but the period already paid for has not ended yet. */
+  | { kind: 'cancelled'; hasAccess: true; until: string }
+  | { kind: 'trial'; hasAccess: true; daysLeft: number; endsAt: string }
+  | { kind: 'trial_expired'; hasAccess: false }
+  /** PayPal suspended the subscription (failed payments). */
+  | { kind: 'suspended'; hasAccess: false }
+  /** Had a subscription that has ended. */
+  | { kind: 'ended'; hasAccess: false }
+  | { kind: 'free'; hasAccess: false }
+
+const ACTIVE_STATUSES = new Set(['ACTIVE', 'APPROVED'])
+const INACTIVE_STATUSES = new Set(['CANCELLED', 'SUSPENDED', 'EXPIRED'])
+
+/** Complimentary access granted by an admin in /admin/users: user_type='subscription' + this marker. */
+export const MANUAL_SUBSCRIPTION_ID = 'Manual'
+
+/** Admin-granted access. Independent of PayPal: no PayPal status or event may revoke it. */
+export function isManualGrant(profile: AccessProfile | null | undefined): boolean {
+  return (
+    !!profile &&
+    profile.subscription_id === MANUAL_SUBSCRIPTION_ID &&
+    (profile.user_type === 'subscription' || profile.user_type === 'premium')
+  )
+}
+
+export function isAdminProfile(profile: AccessProfile | null | undefined): boolean {
+  return !!profile && (profile.is_admin === true || profile.user_type === 'admin' || profile.subscription_id === 'Admin')
+}
+
+function isPayPalSubscriptionId(id: string | null | undefined): boolean {
+  return !!id && id.startsWith('I-')
+}
+
+/** Whole days left in the trial (0 when over or never started). */
+export function getTrialDaysRemaining(trialStartDate: string | null | undefined, now: Date = new Date()): number {
+  if (!trialStartDate) return 0
+  const start = new Date(trialStartDate).getTime()
+  if (Number.isNaN(start)) return 0
+  const left = Math.ceil((start + TRIAL_DAYS * DAY_MS - now.getTime()) / DAY_MS)
+  return Math.max(0, Math.min(TRIAL_DAYS, left))
+}
+
+export function isTrialExpired(trialStartDate: string | null | undefined, now: Date = new Date()): boolean {
+  if (!trialStartDate) return false
+  return getTrialDaysRemaining(trialStartDate, now) <= 0
+}
+
+function trialEndsAt(trialStartDate: string): string {
+  return new Date(new Date(trialStartDate).getTime() + TRIAL_DAYS * DAY_MS).toISOString()
+}
+
+/** The single access decision. Everything else in the app derives from this. */
+export function resolveAccess(profile: AccessProfile | null | undefined, now: Date = new Date()): AccessState {
+  if (!profile) return { kind: 'free', hasAccess: false }
+  if (isAdminProfile(profile)) return { kind: 'admin', hasAccess: true }
+  // Complimentary access wins over whatever PayPal says about an old subscription.
+  if (isManualGrant(profile)) return { kind: 'active', hasAccess: true }
+
+  const status = profile.paypal_status ?? null
+  const subscriberType = profile.user_type === 'subscription' || profile.user_type === 'premium'
+
+  // Paying subscriber: PayPal says active, or an admin granted a subscription by hand (no PayPal status).
+  if (
+    (status && ACTIVE_STATUSES.has(status) && (subscriberType || isPayPalSubscriptionId(profile.subscription_id))) ||
+    (subscriberType && (!status || !INACTIVE_STATUSES.has(status)))
+  ) {
+    return { kind: 'active', hasAccess: true }
+  }
+
+  // Cancelled but paid through.
+  if (status === 'CANCELLED' && profile.paypal_cancellation_date) {
+    const until = new Date(profile.paypal_cancellation_date)
+    if (!Number.isNaN(until.getTime()) && until.getTime() > now.getTime()) {
+      return { kind: 'cancelled', hasAccess: true, until: until.toISOString() }
+    }
+  }
+
+  // Trial (also covers a former subscriber whom an admin put back on trial).
+  const onTrial = profile.user_type === 'trial' || profile.subscription_id === 'Trial'
+  if (onTrial && profile.trial_start_date) {
+    const daysLeft = getTrialDaysRemaining(profile.trial_start_date, now)
+    if (daysLeft > 0) {
+      return { kind: 'trial', hasAccess: true, daysLeft, endsAt: trialEndsAt(profile.trial_start_date) }
+    }
+    return { kind: 'trial_expired', hasAccess: false }
+  }
+
+  if (status === 'SUSPENDED') return { kind: 'suspended', hasAccess: false }
+  if (status === 'CANCELLED' || status === 'EXPIRED') return { kind: 'ended', hasAccess: false }
+  return { kind: 'free', hasAccess: false }
+}
+
+export function hasPremiumAccess(profile: AccessProfile | null | undefined, now: Date = new Date()): boolean {
+  return resolveAccess(profile, now).hasAccess
+}
+
+/**
+ * Coarse user type.
+ *   getUserType(profile)                    — exact (uses the full access rules)
+ *   getUserType(subscriptionId, userType?)  — legacy two-argument form, kept for existing callers.
+ *     It cannot see PayPal status or dates, so prefer the profile form (or resolveAccess).
+ */
+export function getUserType(profile: AccessProfile | null | undefined): UserType
+export function getUserType(subscriptionId: string | null, userType?: string | null): UserType
+export function getUserType(a: AccessProfile | string | null | undefined, userType?: string | null): UserType {
+  if (a && typeof a === 'object') {
+    const access = resolveAccess(a)
+    switch (access.kind) {
+      case 'admin':
+        return 'admin'
+      case 'active':
+      case 'cancelled':
+        return 'premium'
+      case 'trial':
+      case 'trial_expired':
+        return 'trial'
+      default:
+        return 'free'
+    }
+  }
+  const subscriptionId = (a as string | null | undefined) ?? null
+  if (subscriptionId === 'Admin' || userType === 'admin') return 'admin'
+  if (userType === 'subscription' || userType === 'premium' || isPayPalSubscriptionId(subscriptionId)) return 'premium'
+  if (subscriptionId === 'Trial' || userType === 'trial') return 'trial'
+  if (subscriptionId === 'Free' || userType === 'free') return 'free'
+  return 'none'
+}
+
+const heDate = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' })
+
+/** "2 בדצמבר 2026" */
+export function formatHebrewDate(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? null : heDate.format(d)
+}
+
+function daysPhrase(n: number): string {
+  if (n === 1) return 'יום אחד'
+  if (n === 2) return 'יומיים'
+  return `${n} ימים`
+}
+
+/** "נותרו 12 ימים" / "נותר יום אחד" */
+export function trialRemainingText(daysLeft: number): string {
+  return daysLeft === 1 ? 'נותר יום אחד' : `נותרו ${daysPhrase(daysLeft)}`
+}
+
+/** Short Hebrew status label for a chip / line of text. */
+export function accessLabel(access: AccessState): string {
+  switch (access.kind) {
+    case 'admin':
+      return 'מנהלת'
+    case 'active':
+      return 'מנוי פעיל'
+    case 'cancelled':
+      return 'מנוי מבוטל'
+    case 'trial':
+      return 'תקופת ניסיון'
+    case 'trial_expired':
+      return 'תקופת הניסיון הסתיימה'
+    case 'suspended':
+      return 'מנוי מושהה'
+    case 'ended':
+      return 'המנוי הסתיים'
+    default:
+      return 'ללא מנוי'
+  }
+}
+
+/** Kept for existing callers: a one-line status in Hebrew. */
+export function getSubscriptionStatusText(userType: UserType, trialStartDate?: string | null): string {
+  switch (userType) {
+    case 'admin':
+      return 'מנהלת'
+    case 'premium':
+      return 'מנוי פעיל'
+    case 'trial': {
+      if (!trialStartDate) return 'תקופת ניסיון'
+      const left = getTrialDaysRemaining(trialStartDate)
+      return left > 0 ? `תקופת ניסיון — ${trialRemainingText(left)}` : 'תקופת הניסיון הסתיימה'
+    }
+    case 'free':
+      return 'ללא מנוי'
+    default:
+      return 'לא רשומה'
+  }
+}

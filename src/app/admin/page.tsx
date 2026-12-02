@@ -1,82 +1,142 @@
-import { redirect } from 'next/navigation'
-import { isAdmin } from '@/lib/auth-helpers'
-import Link from 'next/link'
+import type { Metadata } from 'next'
+import { LoadError } from '@/components/admin/LoadError'
+import { StatusChip } from '@/components/admin/StatusChip'
+import {
+  displayName,
+  formatDate,
+  isWithinDays,
+  joinedWithinDays,
+  trialEndsAt,
+  userStatus,
+  type AdminUser,
+} from '@/components/admin/model'
+import { loadUsers, renderTime, requireAdminPage } from '@/components/admin/server'
+import { ButtonLink, PageShell } from '@/components/site'
 
-const ADMIN_LINKS = [
-  {
-    href: '/admin/users',
-    label: 'משתמשים',
-    desc: 'ניהול, מנויים, PayPal, ימי ניסיון',
-    accent: '#C9A871',
-  },
-  {
-    href: '/admin/folders',
-    label: 'תיקיות',
-    desc: 'כותרות, תמונות, סדר תצוגה',
-    accent: '#C9A871',
-  },
-  {
-    href: '/admin/messages',
-    label: 'הודעות',
-    desc: 'שליחת מייל + הודעה באתר לקהל יעד',
-    accent: '#C9A871',
-  },
-  {
-    href: '/admin/analytics',
-    label: 'סטטיסטיקות',
-    desc: 'המרות, הכנסה, גרפי הצטרפות',
-    accent: '#C9A871',
-  },
-]
+export const metadata: Metadata = { title: 'סקירה' }
+export const dynamic = 'force-dynamic'
 
-export default async function AdminDashboard() {
-  const adminAccess = await isAdmin()
-  if (!adminAccess) redirect('/')
+function summarise(users: AdminUser[], now: number) {
+  const statuses = users.map((u) => userStatus(u, now))
+  const count = (...wanted: string[]) => statuses.filter((s) => wanted.includes(s)).length
+  return {
+    total: users.length,
+    subscribers: count('subscriber', 'manual'),
+    manual: count('manual'),
+    inTrial: count('trial'),
+    trialsEnding: users.filter((u) => {
+      const end = trialEndsAt(u, now)
+      return end !== null && isWithinDays(end, now, 7)
+    }).length,
+    newThisWeek: users.filter((u) => joinedWithinDays(u, now, 7)).length,
+    trialExpired: count('trial_expired'),
+  }
+}
+
+export default async function AdminOverviewPage() {
+  await requireAdminPage()
+  const loaded = await loadUsers()
+  const now = renderTime()
+
+  if (!loaded) {
+    return (
+      <PageShell width="content" eyebrow="ניהול" title="סקירה">
+        <LoadError href="/admin" what="הנתונים" />
+      </PageShell>
+    )
+  }
+
+  const { users } = loaded
+  const stats = summarise(users, now)
+  const recent = users.slice(0, 6)
 
   return (
-    <div className="min-h-screen bg-[#FDFCFA] py-12 px-4" dir="rtl">
-      <div className="max-w-4xl mx-auto">
+    <PageShell width="content" eyebrow="ניהול" title="סקירה" lead="מה קורה באתר היום, במבט אחד.">
+      <section aria-labelledby="adm-numbers">
+        <h2 id="adm-numbers" className="sr-only">
+          מספרים
+        </h2>
+        <dl className="adm-stats">
+          <div className="adm-stat">
+            <dt>רשומות באתר</dt>
+            <dd>{stats.total}</dd>
+          </div>
+          <div className="adm-stat">
+            <dt>
+              מנויות פעילות
+              {stats.manual > 0 && <span className="block text-[0.8125rem] text-muted">מתוכן {stats.manual} ידנית</span>}
+            </dt>
+            <dd>{stats.subscribers}</dd>
+          </div>
+          <div className="adm-stat">
+            <dt>בתקופת ניסיון</dt>
+            <dd>{stats.inTrial}</dd>
+          </div>
+          <div className="adm-stat">
+            <dt>ניסיון שמסתיים בשבוע הקרוב</dt>
+            <dd>{stats.trialsEnding}</dd>
+          </div>
+          <div className="adm-stat">
+            <dt>הצטרפו השבוע</dt>
+            <dd>{stats.newThisWeek}</dd>
+          </div>
+        </dl>
+      </section>
 
-        {/* Header */}
-        <div className="mb-12">
-          <p className="font-body text-[11px] tracking-[0.25em] uppercase text-[#A39888] mb-2">ממשק ניהול</p>
-          <h1 className="font-heading text-4xl font-light text-[#1A1410]">לוח בקרה</h1>
-          <div className="w-12 h-px bg-[#C9A871] mt-4" />
-        </div>
+      <div className="mt-16 grid gap-x-16 gap-y-16 lg:grid-cols-12">
+        <section className="lg:col-span-7" aria-labelledby="adm-recent">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink pb-4">
+            <h2 id="adm-recent" className="type-h3">
+              הצטרפו לאחרונה
+            </h2>
+            <ButtonLink href="/admin/users" variant="quiet" size="sm" arrow>
+              לכל המשתמשות
+            </ButtonLink>
+          </div>
+          {recent.length === 0 ? (
+            <p className="py-8 text-ink-soft">עדיין אין נרשמות.</p>
+          ) : (
+            <ul>
+              {recent.map((u) => (
+                <li key={u.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line py-4">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{displayName(u)}</p>
+                    {u.full_name?.trim() && u.email && (
+                      <p className="truncate text-sm text-muted">
+                        <span dir="ltr">{u.email}</span>
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <StatusChip status={userStatus(u, now)} />
+                    <span className="text-sm text-muted">{formatDate(u.created_at)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-        {/* Grid */}
-        <div className="grid sm:grid-cols-2 gap-px bg-[#EBE5DC] border border-[#EBE5DC] mb-12">
-          {ADMIN_LINKS.map(link => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="group bg-white p-8 hover:bg-[#FAF8F3] transition-colors"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h2 className="font-heading text-2xl font-light text-[#1A1410] mb-2 group-hover:text-[#C9A871] transition-colors">
-                    {link.label}
-                  </h2>
-                  <p className="font-body text-sm text-[#A39888]">{link.desc}</p>
-                </div>
-                <svg className="w-5 h-5 text-[#EBE5DC] group-hover:text-[#C9A871] transition-colors mt-1 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 17L17 7M17 7H7M17 7v10" />
-                </svg>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {/* Back to site */}
-        <div className="border-t border-[#EBE5DC] pt-6">
-          <Link
-            href="/"
-            className="font-body text-sm text-[#A39888] hover:text-[#1A1410] transition-colors"
-          >
-            ← חזרה לאתר
-          </Link>
-        </div>
+        <section className="lg:col-span-5" aria-labelledby="adm-quick">
+          <h2 id="adm-quick" className="type-h3 border-b border-ink pb-4">
+            קיצורי דרך
+          </h2>
+          <ul className="grid">
+            {[
+              { href: '/admin/users?filter=trial_expired', label: `מי שהניסיון שלהן הסתיים (${stats.trialExpired})` },
+              { href: '/admin/users?filter=trial', label: `מי שבתקופת ניסיון (${stats.inTrial})` },
+              { href: '/admin/folders', label: 'החלפת תמונות ותיאורים של התיקיות' },
+              { href: '/admin/messages', label: 'כתיבת הודעה למשתמשות' },
+            ].map((link) => (
+              <li key={link.href} className="border-b border-line">
+                <ButtonLink href={link.href} variant="quiet" block arrow className="min-h-14 border-b-0">
+                  {link.label}
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-    </div>
+    </PageShell>
   )
 }

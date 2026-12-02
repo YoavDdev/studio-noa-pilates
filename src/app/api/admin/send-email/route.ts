@@ -1,43 +1,45 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { sendWelcomeEmail, sendTrialReminderEmail } from '@/lib/email'
+import { z } from 'zod'
+import { sendTrialReminderEmail, sendWelcomeEmail } from '@/lib/email'
+import { jsonError, logFailure, parseJson, requireAdmin } from '../_lib/guard'
 
-export async function POST(req: Request) {
+export const dynamic = 'force-dynamic'
+
+const bodySchema = z.object({
+  userId: z.string({ required_error: 'חסרה משתמשת' }).uuid('מזהה משתמשת לא תקין'),
+  type: z.enum(['welcome', 'trial_reminder'], { errorMap: () => ({ message: 'סוג מייל לא מוכר' }) }),
+})
+
+// Sends one of the ready-made emails to one user. The address is read from the
+// database by id — it is never taken from the request.
+export async function POST(request: Request) {
+  const guard = await requireAdmin()
+  if (!guard.ok) return guard.response
+
+  const body = await parseJson(request, bodySchema)
+  if (!body.ok) return body.response
+
   try {
-    const supabase = await createClient()
-
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const { data: profile } = await supabase
+    const { data: target, error } = await guard.supabase
       .from('profiles')
-      .select('is_admin')
-      .eq('id', user.id)
-      .single()
+      .select('email, full_name')
+      .eq('id', body.data.userId)
+      .maybeSingle()
+    if (error) throw error
+    if (!target) return jsonError('המשתמשת לא נמצאה', 404)
+    if (!target.email) return jsonError('למשתמשת אין כתובת מייל', 409)
 
-    if (!profile?.is_admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-
-    const { email, name, type } = await req.json()
-
-    if (!email || !type) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
-    }
-
-    const displayName = name || email
-
-    if (type === 'welcome') {
-      await sendWelcomeEmail(email, displayName)
-    } else if (type === 'trial_reminder') {
-      await sendTrialReminderEmail(email, displayName)
-    } else {
-      return NextResponse.json({ error: 'Unknown email type' }, { status: 400 })
-    }
+    const name = target.full_name?.trim() || target.email
+    // The senders in src/lib/email.ts never throw; they resolve to false when the mail did not go out.
+    const sent =
+      body.data.type === 'welcome'
+        ? await sendWelcomeEmail(target.email, name)
+        : await sendTrialReminderEmail(target.email, name)
+    if (!sent) return jsonError('המייל לא נשלח. נסי שוב', 502)
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('[Admin Send Email]', error)
-    return NextResponse.json({ error: 'Failed to send email' }, { status: 500 })
+    logFailure('send-email POST', error)
+    return jsonError('המייל לא נשלח. נסי שוב', 500)
   }
 }

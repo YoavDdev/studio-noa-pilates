@@ -1,0 +1,90 @@
+import Link from 'next/link'
+import { CONTACT, SITE } from '@/config/site'
+import { Mark } from './icons'
+
+const COLUMNS = [
+  {
+    title: 'הסטודיו',
+    links: [
+      { href: '/videos', label: 'שיעורים' },
+      { href: '/#method', label: 'השיטה' },
+      { href: '/packages', label: 'מנויים' },
+    ],
+  },
+  {
+    title: 'חשבון',
+    links: [
+      { href: '/login', label: 'כניסה' },
+      { href: '/register', label: 'הרשמה' },
+    ],
+  },
+  {
+    title: 'מידע',
+    links: [
+      { href: '/terms', label: 'תנאי שימוש' },
+      { href: '/privacy', label: 'פרטיות' },
+    ],
+  },
+]
+
+/** Site footer (ink). Contact links come from src/config/site.ts and only render once real values exist. */
+export function SiteFooter() {
+  const contact = [
+    CONTACT.email && { href: `mailto:${CONTACT.email}`, label: CONTACT.email, ltr: true },
+    CONTACT.whatsapp && { href: `https://wa.me/${CONTACT.whatsapp}`, label: 'וואטסאפ', ltr: false },
+    CONTACT.instagram && { href: CONTACT.instagram, label: 'אינסטגרם', ltr: false },
+  ].filter((c): c is { href: string; label: string; ltr: boolean } => !!c)
+
+  return (
+    <footer className="ng-footer">
+      <div className="ng-wrap ng-footer-in">
+        <div className="ng-footer-brand">
+          <Link href="/" className="ng-wordmark ng-wordmark--dark">
+            <Mark />
+            <span>{SITE.name}</span>
+          </Link>
+          <p>תנועה, נשימה ותודעה. ספריית שיעורים אונליין, לתרגול בכל מקום.</p>
+        </div>
+        <nav className="ng-footer-nav" aria-label="קישורי תחתית">
+          {COLUMNS.map((col) => (
+            <ul key={col.title}>
+              <li className="type-label">{col.title}</li>
+              {col.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href}>{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          ))}
+          {contact.length > 0 && (
+            <ul>
+              <li className="type-label">קשר</li>
+              {contact.map((c) => (
+                <li key={c.href}>
+                  <a
+                    href={c.href}
+                    dir={c.ltr ? 'ltr' : undefined}
+                    {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
+                    {c.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </nav>
+      </div>
+      <p className="ng-footer-giant" aria-hidden="true">
+        {SITE.name}
+      </p>
+      <div className="ng-wrap ng-footer-base">
+        <p>
+          © <span dir="ltr">{new Date().getFullYear()}</span> {SITE.name}. כל הזכויות שמורות.
+        </p>
+        <p dir="ltr" lang="en">
+          {SITE.strap}
+        </p>
+      </div>
+    </footer>
+  )
+}

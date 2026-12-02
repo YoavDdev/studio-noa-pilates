@@ -1,358 +1,51 @@
-'use client'
+import type { Metadata } from 'next'
+import { PageShell } from '@/components/site'
+import { Plans, type CheckoutConfig } from '@/components/account/Plans'
+import { PRICING } from '@/content/home'
+import { getCurrentUserProfile, resolveAccess } from '@/lib/auth-helpers'
+import { isPayPalCheckoutConfigured } from '@/lib/paypal'
+import '@/components/account/account.css'
 
-import { useState } from 'react'
-import { useAuth } from '@/contexts/AuthContext'
-import Link from 'next/link'
-import { CheckIcon, SparklesIcon, TrophyIcon } from '@heroicons/react/24/outline' // SparklesIcon used for monthly plan icon
-import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js'
-import toast from 'react-hot-toast'
+export const metadata: Metadata = {
+  title: 'מנויים',
+  description: 'מנוי חודשי או שנתי לספריית השיעורים של נועה גורלניק. ביטול בכל עת.',
+}
 
-export default function PackagesPage() {
-  const { user, profile, updateProfile } = useAuth()
-  const [selectedPackage, setSelectedPackage] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+export const dynamic = 'force-dynamic'
 
-  const paypalClientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID
-  const isPayPalConfigured = paypalClientId && paypalClientId !== 'your_paypal_client_id_here' && paypalClientId !== 'test'
-
-  const packages = [
-    {
-      id: 'premium-monthly',
-      name: 'מנוי חודשי',
-      price: '99',
-      currency: '₪',
-      period: 'לחודש',
-      description: 'גמישות מלאה · ביטול בכל עת',
-      features: [
-        'גישה בלתי מוגבלת לכל הסרטונים',
-        'סרטונים חדשים כל שבוע',
-        'ביטול בכל עת',
-      ],
-      popular: false,
-      icon: SparklesIcon,
-      badge: null,
-      paypalPrice: null,
-      isFree: false
+/** Public ids only — the secret never leaves the server. Null = checkout not configured yet. */
+function checkoutConfig(): CheckoutConfig {
+  if (!isPayPalCheckoutConfigured()) return null
+  return {
+    clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID!,
+    plans: {
+      monthly: process.env.NEXT_PUBLIC_PAYPAL_PLAN_ID_MONTHLY!,
+      yearly: process.env.NEXT_PUBLIC_PAYPAL_PLAN_ID_YEARLY!,
     },
-    {
-      id: 'premium-yearly',
-      name: 'מנוי שנתי',
-      price: '990',
-      originalPrice: '1,188',
-      currency: '₪',
-      period: 'לשנה',
-      description: 'חסכון של 17% · המבצע הטוב ביותר',
-      features: [
-        'כל יתרונות המנוי החודשי',
-        'חסכון של ₪198 בשנה',
-        'עדיפות בהרשמה לאירועים',
-      ],
-      popular: true,
-      icon: TrophyIcon,
-      badge: 'חסכון 17%',
-      paypalPrice: null,
-      isFree: false
-    }
-  ]
-
-  const handlePayPalSuccess = async (packageId: string, subscriptionID?: string) => {
-    setLoading(true)
-    try {
-      const updates: Record<string, unknown> = {
-        user_type: 'subscription',
-        subscription_start_date: new Date().toISOString(),
-        paypal_status: 'ACTIVE',
-        paypal_last_sync_at: new Date().toISOString()
-      }
-
-      if (subscriptionID) {
-        updates.subscription_id = subscriptionID
-        updates.paypal_subscription_id = subscriptionID
-      } else {
-        updates.subscription_id = packageId === 'premium-monthly' ? 'Premium-Monthly' : 'Premium-Yearly'
-      }
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await updateProfile(updates as any)
-      toast.success('הרכישה הושלמה בהצלחה! 🎉')
-      setSelectedPackage(null)
-    } catch (error) {
-      toast.error('שגיאה בעדכון המנוי')
-      console.error('Error updating subscription:', error)
-    } finally {
-      setLoading(false)
-    }
   }
+}
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handlePayPalError = (error: any) => {
-    toast.error('שגיאה בתשלום')
-    console.error('PayPal error:', error)
-    setSelectedPackage(null)
-  }
+export default async function PackagesPage() {
+  const profile = await getCurrentUserProfile()
 
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-[var(--color-background)] py-16 md:py-24">
-        <div className="container max-w-4xl mx-auto px-6 text-center">
-          <h1 className="font-heading text-3xl sm:text-5xl md:text-6xl font-light mb-6">
-            חבילות ומנויים
-          </h1>
-          <div className="bg-white border border-[var(--color-border)] p-6 sm:p-12 mt-8 sm:mt-12">
-            <h2 className="font-heading text-2xl font-light mb-4">
-              נדרשת התחברות
-            </h2>
-            <p className="font-body text-[var(--color-text-secondary)] mb-8">
-              כדי לרכוש חבילות ומנויים, עליך להתחבר תחילה
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
-              <Link
-                href="/login"
-                className="font-body px-8 py-3 bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)] transition-colors"
-              >
-                התחברות
-              </Link>
-              <Link
-                href="/register"
-                className="font-body px-8 py-3 border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] transition-colors"
-              >
-                הרשמה
-              </Link>
-            </div>
-          </div>
+  return (
+    <PageShell width="content" eyebrow={PRICING.label} titleLines={PRICING.titleLines} lead={PRICING.lead}>
+      <Plans userId={profile?.id ?? null} access={resolveAccess(profile)} checkout={checkoutConfig()} />
+
+      <dl className="acct-terms">
+        <div>
+          <dt>ביטול בכל עת</dt>
+          <dd>מבטלים בלחיצה באזור האישי. הגישה נשארת פתוחה עד סוף התקופה שכבר שולמה.</dd>
         </div>
-      </div>
-    )
-  }
-
-  const PageContent = (
-      <div className="min-h-screen bg-[var(--color-background)] py-16 md:py-24">
-        <div className="container max-w-7xl mx-auto px-6">
-          {/* Header */}
-          <div className="text-center mb-16">
-            <h1 className="font-heading text-3xl sm:text-5xl md:text-7xl font-light mb-4 sm:mb-6">
-              חבילות ומנויים
-            </h1>
-            <p className="font-body text-base sm:text-xl text-[var(--color-text-secondary)] max-w-2xl mx-auto px-2">
-              בחרי את החבילה המתאימה לך והתחילי את המסע שלך עם נועה
-            </p>
-            {profile?.user_type === 'trial' && profile?.trial_start_date && (() => {
-              const trialStart = new Date(profile.trial_start_date!)
-              const daysPassed = Math.floor((Date.now() - trialStart.getTime()) / (1000 * 60 * 60 * 24))
-              const daysLeft = Math.max(0, 3 - daysPassed)
-              return (
-                <div className="mt-6 sm:mt-8 max-w-2xl mx-auto bg-[#EFE3CC] border border-[var(--color-primary)] p-4 sm:p-6">
-                  <p className="font-body text-sm text-[var(--color-text-primary)]">
-                    ⏳ <strong>תקופת הניסיון שלך:</strong> {daysLeft > 0 ? `נותרו לך ${daysLeft} ימים חינם` : 'תקופת הניסיון הסתיימה'} — בחרי מנוי להמשיך לצפות בשיעורים.
-                  </p>
-                </div>
-              )
-            })()}
-            {!isPayPalConfigured && (
-              <div className="mt-4 max-w-2xl mx-auto bg-white border border-[var(--color-border)] p-4 sm:p-6">
-                <p className="font-body text-sm text-[var(--color-text-secondary)]">
-                  💳 <strong>שימי לב:</strong> מערכת התשלומים האוטומטית עדיין בהקמה. לרכישת מנוי, צרי קשר ישירות עם נועה.
-                </p>
-              </div>
-            )}
-          </div>
-
-
-          {/* Packages Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-0 mb-12 sm:mb-20 max-w-4xl mx-auto border border-[var(--color-border)]">
-            {packages.map((pkg, index) => {
-              const Icon = pkg.icon
-              return (
-                <div
-                  key={pkg.id}
-                  className={`relative p-6 sm:p-10 ${
-                    pkg.popular ? 'bg-[#0F0A05] text-white md:-mt-8 md:mb-0 md:py-16 z-10' : 'bg-white'
-                  } ${
-                    index < packages.length - 1 ? 'md:border-l border-b md:border-b-0 border-[var(--color-border)]' : ''
-                  }`}
-                >
-                  {pkg.badge && (
-                    <div className="text-center mb-6">
-                      <span className={`font-body inline-block px-4 py-1 text-xs tracking-widest uppercase ${
-                        pkg.popular ? 'bg-[var(--color-primary)] text-[var(--color-black)]' : 'border border-[var(--color-primary)] text-[var(--color-primary)]'
-                      }`}>
-                        {pkg.badge}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="text-center mb-8">
-                    <Icon className={`w-12 h-12 mx-auto mb-6 ${pkg.popular ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`} />
-                    <h3 className={`font-heading text-2xl font-light mb-4 ${pkg.popular ? 'text-white' : 'text-[var(--color-text-primary)]'}`}>
-                      {pkg.name}
-                    </h3>
-                    
-                    <div className="mb-3">
-                      {pkg.originalPrice && (
-                        <div className={`text-sm line-through mb-1 ${pkg.popular ? 'text-white/60' : 'text-[var(--color-text-muted)]'}`}>
-                          {pkg.originalPrice} {pkg.currency}
-                        </div>
-                      )}
-                      <div>
-                        <span className={`font-heading text-5xl font-light ${pkg.popular ? 'text-[#B8935A]' : 'text-[var(--color-primary)]'}`}>
-                          {pkg.price}
-                        </span>
-                        <span className={`text-xl mr-1 ${pkg.popular ? 'text-white' : 'text-[var(--color-text-secondary)]'}`}>
-                          {pkg.currency}
-                        </span>
-                      </div>
-                      {pkg.period && (
-                        <div className={`text-sm mt-1 ${pkg.popular ? 'text-white/70' : 'text-[var(--color-text-muted)]'}`}>
-                          {pkg.period}
-                        </div>
-                      )}
-                    </div>
-
-                    <p className={`font-body text-sm mb-8 ${pkg.popular ? 'text-white/80' : 'text-[var(--color-text-secondary)]'}`}>
-                      {pkg.description}
-                    </p>
-                  </div>
-
-                  <ul className="space-y-4 mb-10">
-                    {pkg.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${pkg.popular ? 'text-[var(--color-primary)]' : 'text-[var(--color-sage)]'}`} />
-                        <span className={`font-body text-sm leading-relaxed ${pkg.popular ? 'text-white' : 'text-[var(--color-text-primary)]'}`}>
-                          {feature}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {selectedPackage === pkg.id ? (
-                    <div className="space-y-4">
-                      {isPayPalConfigured ? (
-                        <PayPalButtons
-                          style={{ layout: 'vertical' }}
-                          createSubscription={(data, actions) => {
-                            const planId = pkg.id === 'premium-monthly'
-                              ? process.env.NEXT_PUBLIC_PAYPAL_PLAN_ID_MONTHLY
-                              : process.env.NEXT_PUBLIC_PAYPAL_PLAN_ID_YEARLY
-                            return actions.subscription.create({
-                              plan_id: planId || ''
-                            })
-                          }}
-                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                          onApprove={(data: any) => {
-                            return handlePayPalSuccess(pkg.id, data.subscriptionID)
-                          }}
-                          onError={handlePayPalError}
-                          disabled={loading}
-                        />
-                      ) : (
-                        <div className={`text-center p-6 border ${pkg.popular ? 'border-white/20' : 'border-[var(--color-border)]'}`}>
-                          <p className={`text-sm mb-3 ${pkg.popular ? 'text-white' : 'text-[var(--color-text-secondary)]'}`}>
-                            מערכת התשלומים בהקמה
-                          </p>
-                          <p className={`text-xs ${pkg.popular ? 'text-white/70' : 'text-[var(--color-text-muted)]'}`}>
-                            בינתיים צרי קשר לרכישת מנוי
-                          </p>
-                        </div>
-                      )}
-                      <button
-                        onClick={() => setSelectedPackage(null)}
-                        className={`w-full text-sm ${pkg.popular ? 'text-white hover:text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'} transition-colors font-body`}
-                      >
-                        ביטול
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setSelectedPackage(pkg.id)}
-                      disabled={loading}
-                      className={`font-body w-full py-4 transition-colors ${
-                        pkg.popular
-                          ? 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)]'
-                          : 'border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]'
-                      } disabled:opacity-50 disabled:cursor-not-allowed`}
-                    >
-                      {loading ? 'מעבד...' : 'בחרי חבילה'}
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* FAQ Section */}
-          <div className="bg-white border border-[var(--color-border)] p-6 sm:p-12 max-w-4xl mx-auto">
-            <h3 className="font-heading text-2xl sm:text-3xl font-light mb-8 sm:mb-12 text-center text-[var(--color-text-primary)]">
-              שאלות נפוצות
-            </h3>
-            
-            <div className="space-y-6 sm:space-y-8">
-              <div className="pb-4 sm:pb-6 border-b border-[var(--color-border)]">
-                <h4 className="font-heading text-lg font-medium mb-3 text-[var(--color-text-primary)]">
-                  מה ההבדל בין המנוי החודשי לשנתי?
-                </h4>
-                <p className="font-body leading-relaxed text-[var(--color-text-secondary)]">
-                  המנוי החודשי מספק גמישות מלאה ללא התחייבות ארוכת טווח, בעוד המנוי השנתי מציע חיסכון של 17% ויתרונות נוספים כמו עדיפות בהרשמה לאירועים ותוכן בלעדי.
-                </p>
-              </div>
-              
-              <div className="pb-6 border-b border-[var(--color-border)]">
-                <h4 className="font-heading text-lg font-medium mb-3 text-[var(--color-text-primary)]">
-                  האם ניתן לבטל את המנוי בכל עת?
-                </h4>
-                <p className="font-body leading-relaxed text-[var(--color-text-secondary)]">
-                  כן, ניתן לבטל את המנוי בכל עת דרך הפרופיל שלך. המנוי יישאר פעיל עד לתום התקופה ששולמה.
-                </p>
-              </div>
-              
-              <div className="pb-6 border-b border-[var(--color-border)]">
-                <h4 className="font-heading text-lg font-medium mb-3 text-[var(--color-text-primary)]">
-                  איך מתחילים לצפות בשיעורים?
-                </h4>
-                <p className="font-body leading-relaxed text-[var(--color-text-secondary)]">
-                  לאחר רכישת המנוי, תקבלי גישה מיידית לכל הסרטונים באתר. פשוט היכנסי לחשבון שלך וצפי בכל שיעור שתרצי, בכל זמן שנוח לך.
-                </p>
-              </div>
-
-              <div>
-                <h4 className="font-heading text-lg font-medium mb-3 text-[var(--color-text-primary)]">
-                  מה כולל המנוי החינמי?
-                </h4>
-                <p className="font-body leading-relaxed text-[var(--color-text-secondary)]">
-                  המנוי החינמי מאפשר לך להתנסות בסטודיו עם גישה לשיעורים נבחרים ותצוגה מקדימה של התוכן. זו דרך נהדרת להכיר את הסטודיו לפני ההתחייבות.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* CTA Section */}
-          <div className="text-center mt-12 sm:mt-20 pb-8 sm:pb-12">
-            <h3 className="font-heading text-2xl sm:text-3xl font-light mb-4 text-[var(--color-text-primary)]">
-              מוכנה להתחיל?
-            </h3>
-            <p className="font-body text-base sm:text-lg mb-6 sm:mb-8 max-w-2xl mx-auto text-[var(--color-text-secondary)] px-2">
-              הצטרפי אלינו והתחילי את המסע שלך לגוף חזק ובריא
-            </p>
-            <Link
-              href="/videos"
-              className="font-body inline-block px-12 py-4 bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)] transition-colors"
-            >
-              לספריית השיעורים
-            </Link>
-          </div>
+        <div>
+          <dt>חידוש אוטומטי</dt>
+          <dd>המנוי מתחדש מעצמו — פעם בחודש או פעם בשנה, לפי המסלול — עד שמבטלים.</dd>
         </div>
-      </div>
-  )
-
-  return isPayPalConfigured ? (
-    <PayPalScriptProvider options={{ 
-      clientId: paypalClientId!,
-      currency: 'ILS',
-      vault: true,
-      intent: 'subscription'
-    }}>
-      {PageContent}
-    </PayPalScriptProvider>
-  ) : (
-    PageContent
+        <div>
+          <dt>תשלום מאובטח</dt>
+          <dd>התשלום מתבצע ב-PayPal. פרטי אמצעי התשלום שלך לא נשמרים באתר.</dd>
+        </div>
+      </dl>
+    </PageShell>
   )
 }

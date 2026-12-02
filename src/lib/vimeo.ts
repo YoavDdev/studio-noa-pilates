@@ -1,209 +1,172 @@
-// Vimeo API integration for Studio Noa Pilates
-// Handles private video access with authentication
+// SERVER ONLY (reads VIMEO_ACCESS_TOKEN) — never import from a client component.
+//
+// The one place that talks to the Vimeo API. Lessons live in Vimeo "projects"
+// (folders). Responses are trimmed with `fields=` and cached by Next's data
+// cache (`next: { revalidate }`), so pages can call these on every request.
+// Callers go through src/lib/folders.ts, which shapes the result for the site.
 
-const VIMEO_ACCESS_TOKEN = process.env.VIMEO_ACCESS_TOKEN
-const VIMEO_API_BASE = 'https://api.vimeo.com'
+const VIMEO_API_URL = 'https://api.vimeo.com'
+const VIMEO_TIMEOUT_MS = 8000
+const PAGE_SIZE = 100
+/** Safety stop for paginated lists (PAGE_SIZE × MAX_PAGES items). */
+const MAX_PAGES = 10
 
-export interface VimeoVideo {
+/** VIMEO_ACCESS_TOKEN is missing. */
+export class VimeoConfigError extends Error {}
+
+/** Vimeo answered with a non-2xx status. */
+export class VimeoError extends Error {
+  constructor(
+    public status: number,
+    path: string,
+  ) {
+    super(`Vimeo API error ${status} for ${path.split('?')[0]}`)
+  }
+}
+
+/** A Vimeo project (folder), as returned by /me/projects. */
+export interface VimeoProject {
   uri: string
   name: string
+  created_time: string
+  modified_time: string
+  /** Videos directly inside the folder */
+  videoCount: number
+  /** Names of the parent folders, nearest first */
+  ancestors: string[]
+}
+
+/** A lesson video, normalised for the site. */
+export interface Lesson {
+  /** Vimeo video id (digits only) */
+  id: string
+  title: string
   description: string
+  /** Seconds */
   duration: number
-  privacy: {
-    view: string
-    embed: string
-  }
-  embed: {
-    html: string
-  }
-  player_embed_url: string
-  pictures: {
-    sizes: Array<{
-      width: number
-      height: number
-      link: string
-    }>
-  }
+  /** ISO date the video was uploaded */
+  createdAt: string
+  /** 16:9 thumbnail on i.vimeocdn.com, or null */
+  thumbnail: string | null
 }
 
-// Get video details from Vimeo API
-export async function getVimeoVideo(videoId: string): Promise<VimeoVideo | null> {
-  if (!VIMEO_ACCESS_TOKEN) {
-    console.error('Vimeo access token not configured')
-    return null
-  }
-
-  try {
-    const response = await fetch(`${VIMEO_API_BASE}/videos/${videoId}`, {
-      headers: {
-        'Authorization': `Bearer ${VIMEO_ACCESS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      throw new Error(`Vimeo API error: ${response.status}`)
+type RawProject = {
+  uri?: string
+  name?: string
+  created_time?: string
+  modified_time?: string
+  metadata?: {
+    connections?: {
+      videos?: { total?: number }
+      ancestor_path?: { name?: string }[]
     }
-
-    return await response.json()
-  } catch (error) {
-    console.error('Error fetching Vimeo video:', error)
-    return null
   }
 }
 
-// Generate secure embed URL for authenticated users
-export function getSecureVimeoUrl(videoId: string, userToken?: string): string {
-  // For private videos, we need to use the player embed URL
-  // This will be restricted by domain and user authentication
-  const baseUrl = `https://player.vimeo.com/video/${videoId}`
-  
-  const params = new URLSearchParams({
-    // Add security parameters
-    autopause: '0',
-    player_id: '0',
-    app_id: process.env.NEXT_PUBLIC_VIMEO_APP_ID || '',
+type RawVideo = {
+  uri?: string
+  name?: string
+  description?: string | null
+  duration?: number
+  created_time?: string
+  pictures?: { sizes?: { width?: number; link?: string }[] } | null
+}
+
+type Page<T> = { data?: T[]; paging?: { next?: string | null } }
+
+const PROJECT_FIELDS = [
+  'uri',
+  'name',
+  'created_time',
+  'modified_time',
+  'metadata.connections.videos.total',
+  'metadata.connections.ancestor_path',
+].join(',')
+
+const VIDEO_FIELDS = [
+  'uri',
+  'name',
+  'description',
+  'duration',
+  'created_time',
+  'pictures.sizes.width',
+  'pictures.sizes.link',
+].join(',')
+
+async function vimeoGet<T>(path: string, revalidate: number): Promise<T> {
+  const token = process.env.VIMEO_ACCESS_TOKEN
+  if (!token) throw new VimeoConfigError('Vimeo access token not configured')
+
+  const response = await fetch(`${VIMEO_API_URL}${path}`, {
+    headers: { Authorization: `bearer ${token}`, Accept: 'application/vnd.vimeo.*+json;version=3.4' },
+    signal: AbortSignal.timeout(VIMEO_TIMEOUT_MS),
+    ...(revalidate > 0 ? { next: { revalidate } } : { cache: 'no-store' as const }),
   })
+  if (!response.ok) throw new VimeoError(response.status, path)
+  return (await response.json()) as T
+}
 
-  // Add user authentication if available
-  if (userToken) {
-    params.append('h', userToken) // Vimeo private hash
+/** Follows `paging.next` until the list ends. */
+async function vimeoList<T>(path: string, revalidate: number): Promise<T[]> {
+  const items: T[] = []
+  let next: string | null = path
+  for (let page = 0; next && page < MAX_PAGES; page++) {
+    const body: Page<T> = await vimeoGet<Page<T>>(next, revalidate)
+    items.push(...(body.data ?? []))
+    next = body.paging?.next ?? null
   }
-
-  return `${baseUrl}?${params.toString()}`
+  return items
 }
 
-// Check if user has access to private video (מערכת מנויים חדשה)
-export function canAccessVimeoVideo(
-  isVideoPremium: boolean,
-  userType: string | null,
-  subscriptionId: string | null,
-  trialStartDate: string | null
-): boolean {
-  // Free videos are always accessible
-  if (!isVideoPremium) return true
-  
-  // Admin - full access
-  if (subscriptionId === 'Admin' || userType === 'admin') return true
-  
-  // Active PayPal subscription
-  if (subscriptionId && subscriptionId.startsWith('I-')) return true
-  
-  // Trial period (30 days)
-  if ((subscriptionId === 'Trial' || userType === 'trial') && trialStartDate) {
-    const trialStart = new Date(trialStartDate)
-    const now = new Date()
-    const daysPassed = Math.floor((now.getTime() - trialStart.getTime()) / (1000 * 60 * 60 * 24))
-    return daysPassed < 30
-  }
-  
-  return false
+/** "/videos/123456" → "123456" */
+export function vimeoIdFromUri(uri: string): string {
+  return uri.split('/').pop() ?? ''
 }
 
-// Get Vimeo thumbnail URL
-export function getVimeoThumbnail(videoId: string, width: number = 640): string {
-  return `https://vumbnail.com/${videoId}_${width}x${Math.floor(width * 0.5625)}.jpg`
+/** The smallest thumbnail that is still sharp on a card (≥ 640px wide). */
+function pickThumbnail(pictures: RawVideo['pictures']): string | null {
+  const sizes = (pictures?.sizes ?? []).filter((s): s is { width: number; link: string } => Boolean(s.link && s.width))
+  if (sizes.length === 0) return null
+  const sorted = [...sizes].sort((a, b) => a.width - b.width)
+  return (sorted.find((s) => s.width >= 640) ?? sorted[sorted.length - 1]).link
 }
 
-// ========================================
-// פונקציות סנכרון מ-Vimeo
-// ========================================
-
-export interface VimeoFolder {
-  uri: string
-  name: string
-  metadata: {
-    connections: {
-      videos: {
-        total: number
-        uri: string
-      }
-    }
+function toLesson(video: RawVideo): Lesson | null {
+  const id = video.uri ? vimeoIdFromUri(video.uri) : ''
+  if (!/^\d+$/.test(id)) return null
+  return {
+    id,
+    title: video.name?.trim() || 'שיעור',
+    description: video.description?.trim() ?? '',
+    duration: typeof video.duration === 'number' ? video.duration : 0,
+    createdAt: video.created_time ?? '',
+    thumbnail: pickThumbnail(video.pictures),
   }
 }
 
-// Get all folders from Vimeo
-export async function getVimeoFolders(): Promise<VimeoFolder[]> {
-  if (!VIMEO_ACCESS_TOKEN) {
-    console.error('Vimeo access token not configured')
-    return []
-  }
-
-  try {
-    const response = await fetch(`${VIMEO_API_BASE}/me/projects`, {
-      headers: {
-        'Authorization': `Bearer ${VIMEO_ACCESS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      throw new Error(`Vimeo API error: ${response.status}`)
-    }
-
-    const data = await response.json()
-    return data.data || []
-  } catch (error) {
-    console.error('Error fetching Vimeo folders:', error)
-    return []
-  }
+/** Every folder in the account (flat; use `ancestors` to rebuild the tree). Throws on failure. */
+export async function listVimeoProjects(revalidate: number): Promise<VimeoProject[]> {
+  const raw = await vimeoList<RawProject>(`/me/projects?per_page=${PAGE_SIZE}&fields=${PROJECT_FIELDS}`, revalidate)
+  return raw
+    .filter((p): p is RawProject & { uri: string; name: string } => Boolean(p.uri && p.name))
+    .map((p) => ({
+      uri: p.uri,
+      name: p.name,
+      created_time: p.created_time ?? '',
+      modified_time: p.modified_time ?? '',
+      videoCount: p.metadata?.connections?.videos?.total ?? 0,
+      ancestors: (p.metadata?.connections?.ancestor_path ?? []).map((a) => a.name ?? '').filter(Boolean),
+    }))
 }
 
-// Get all videos from a specific folder
-export async function getVideosFromFolder(folderUri: string): Promise<VimeoVideo[]> {
-  if (!VIMEO_ACCESS_TOKEN) {
-    console.error('Vimeo access token not configured')
-    return []
+/** Videos directly inside one folder, newest first. Throws on failure. */
+export async function listVimeoFolderLessons(projectUri: string, revalidate: number): Promise<Lesson[]> {
+  if (!/^\/users\/\d+\/projects\/\d+$|^\/me\/projects\/\d+$/.test(projectUri)) {
+    throw new Error('Unexpected Vimeo project uri')
   }
-
-  try {
-    const response = await fetch(`${VIMEO_API_BASE}${folderUri}/videos`, {
-      headers: {
-        'Authorization': `Bearer ${VIMEO_ACCESS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      throw new Error(`Vimeo API error: ${response.status}`)
-    }
-
-    const data = await response.json()
-    return data.data || []
-  } catch (error) {
-    console.error('Error fetching videos from folder:', error)
-    return []
-  }
-}
-
-// Get all videos from user account
-export async function getAllVimeoVideos(): Promise<VimeoVideo[]> {
-  if (!VIMEO_ACCESS_TOKEN) {
-    console.error('Vimeo access token not configured')
-    return []
-  }
-
-  try {
-    const response = await fetch(`${VIMEO_API_BASE}/me/videos?per_page=100`, {
-      headers: {
-        'Authorization': `Bearer ${VIMEO_ACCESS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      throw new Error(`Vimeo API error: ${response.status}`)
-    }
-
-    const data = await response.json()
-    return data.data || []
-  } catch (error) {
-    console.error('Error fetching all Vimeo videos:', error)
-    return []
-  }
-}
-
-// Extract video ID from Vimeo URI
-export function extractVimeoId(uri: string): string {
-  return uri.replace('/videos/', '')
+  const raw = await vimeoList<RawVideo>(
+    `${projectUri}/videos?per_page=${PAGE_SIZE}&sort=date&direction=desc&fields=${VIDEO_FIELDS}`,
+    revalidate,
+  )
+  return raw.map(toLesson).filter((l): l is Lesson => l !== null)
 }

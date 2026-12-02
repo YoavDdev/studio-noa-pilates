@@ -3,18 +3,12 @@ import { createBrowserClient } from '@supabase/ssr'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-// Lazy singleton client strictly using real environment variables
+// Lazy browser singleton. Returns null when the environment is not configured,
+// so the UI can render a signed-out state instead of crashing.
 let supabaseSingleton: ReturnType<typeof createBrowserClient> | null = null
 
 export const getSupabaseClient = () => {
-  if (!supabaseUrl || !supabaseAnonKey || 
-      supabaseUrl.includes('your_supabase_project_url_here') ||
-      supabaseAnonKey.includes('your_supabase_anon_key_here') ||
-      !supabaseUrl.startsWith('https://') ||
-      !supabaseUrl.includes('.supabase.co')) {
-    console.error(
-      'Invalid Supabase configuration. Please update .env.local with real values from your Supabase project dashboard (Project Settings → API), then restart the dev server.'
-    )
+  if (!supabaseUrl || !supabaseAnonKey || !supabaseUrl.startsWith('https://')) {
     return null
   }
   if (!supabaseSingleton) {
@@ -23,162 +17,84 @@ export const getSupabaseClient = () => {
   return supabaseSingleton
 }
 
-// Client component client
-export const createClientSupabase = () => {
-  return getSupabaseClient()
+export const createClientSupabase = () => getSupabaseClient()
+
+/** `public.profiles` — see supabase/migrations/20261202000000_lite_baseline.sql */
+export interface ProfileRow {
+  id: string
+  email: string | null
+  full_name: string | null
+  avatar_url: string | null
+  is_admin: boolean
+  user_type: string
+  subscription_id: string | null
+  trial_start_date: string | null
+  subscription_start_date: string | null
+  cancellation_date: string | null
+  paypal_id: string | null
+  paypal_subscription_id: string | null
+  paypal_status: string | null
+  /** Access-until date of a cancelled subscription (see src/lib/access.ts). */
+  paypal_cancellation_date: string | null
+  paypal_last_sync_at: string | null
+  has_seen_welcome_message: boolean
+  created_at: string
+  updated_at: string
 }
 
-// Database types
+/** The only columns a signed-in user may change on her own row (the DB trigger reverts the rest). */
+export type ProfileSelfUpdate = Partial<Pick<ProfileRow, 'full_name' | 'avatar_url' | 'has_seen_welcome_message'>>
+
 export interface Database {
   public: {
     Tables: {
       profiles: {
+        Row: ProfileRow
+        Insert: Partial<ProfileRow> & { id: string }
+        Update: Partial<ProfileRow>
+      }
+      folder_settings: {
         Row: {
-          id: string
-          email: string
-          full_name: string | null
-          avatar_url: string | null
-          subscription_id: string | null
-          user_type: string | null
-          is_admin: boolean | null
-          trial_start_date: string | null
-          subscription_start_date: string | null
-          cancellation_date: string | null
-          paypal_status: string | null
-          paypal_id: string | null
-          has_seen_welcome_message: boolean | null
+          folder_name: string
+          subtitle: string | null
+          sort_order: number | null
+          image_url: string | null
+          is_visible: boolean
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id: string
-          email: string
-          full_name?: string | null
-          avatar_url?: string | null
-          subscription_id?: string | null
-          user_type?: string | null
-          is_admin?: boolean | null
-          trial_start_date?: string | null
-          subscription_start_date?: string | null
-          cancellation_date?: string | null
-          paypal_status?: string | null
-          paypal_id?: string | null
-          has_seen_welcome_message?: boolean | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          email?: string
-          full_name?: string | null
-          avatar_url?: string | null
-          subscription_id?: string | null
-          user_type?: string | null
-          is_admin?: boolean | null
-          trial_start_date?: string | null
-          subscription_start_date?: string | null
-          cancellation_date?: string | null
-          paypal_status?: string | null
-          paypal_id?: string | null
-          has_seen_welcome_message?: boolean | null
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: { folder_name: string; subtitle?: string | null; sort_order?: number | null; image_url?: string | null; is_visible?: boolean }
+        Update: { subtitle?: string | null; sort_order?: number | null; image_url?: string | null; is_visible?: boolean }
       }
-      videos: {
+      lesson_progress: {
         Row: {
-          id: string
-          title: string
-          description: string | null
-          video_url: string
+          user_id: string
+          vimeo_id: string
+          folder_name: string | null
+          title: string | null
           thumbnail_url: string | null
-          duration: number | null
-          focus_area: string
-          style: string
-          difficulty_level: 'beginner' | 'intermediate' | 'advanced'
-          is_premium: boolean
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          title: string
-          description?: string | null
-          video_url: string
-          thumbnail_url?: string | null
-          duration?: number | null
-          focus_area: string
-          style: string
-          difficulty_level: 'beginner' | 'intermediate' | 'advanced'
-          is_premium?: boolean
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          title?: string
-          description?: string | null
-          video_url?: string
-          thumbnail_url?: string | null
-          duration?: number | null
-          focus_area?: string
-          style?: string
-          difficulty_level?: 'beginner' | 'intermediate' | 'advanced'
-          is_premium?: boolean
-          created_at?: string
-          updated_at?: string
-        }
-      }
-      user_favorites: {
-        Row: {
-          id: string
-          user_id: string
-          video_id: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          video_id: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          video_id?: string
-          created_at?: string
-        }
-      }
-      user_progress: {
-        Row: {
-          id: string
-          user_id: string
-          video_id: string
+          position_seconds: number
+          duration_seconds: number
           completed: boolean
-          watch_time: number
-          completed_at: string | null
-          created_at: string
           updated_at: string
         }
         Insert: {
-          id?: string
           user_id: string
-          video_id: string
+          vimeo_id: string
+          folder_name?: string | null
+          title?: string | null
+          thumbnail_url?: string | null
+          position_seconds?: number
+          duration_seconds?: number
           completed?: boolean
-          watch_time?: number
-          completed_at?: string | null
-          created_at?: string
-          updated_at?: string
         }
         Update: {
-          id?: string
-          user_id?: string
-          video_id?: string
+          folder_name?: string | null
+          title?: string | null
+          thumbnail_url?: string | null
+          position_seconds?: number
+          duration_seconds?: number
           completed?: boolean
-          watch_time?: number
-          completed_at?: string | null
-          created_at?: string
-          updated_at?: string
         }
       }
     }

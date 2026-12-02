@@ -1,134 +1,150 @@
-import { getCurrentUserProfile, hasAccessToPremiumContent } from '@/lib/auth-helpers'
-import Link from 'next/link'
+// /videos/[folderName]/[videoId] — lesson page.
+// The player and everything specific to the video are rendered only for viewers
+// with access (admin, active subscriber, trial in its window). Everyone else gets
+// the paywall panel and no Vimeo data at all.
+import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
+import { ButtonLink, Chip, PageShell, Rail, Section, formatLessonDuration } from '@/components/site'
+import { BackLink } from '@/components/library/BackLink'
+import { lessonsLabel, safeDecode } from '@/components/library/format'
+import { LessonPlayer } from '@/components/library/LessonPlayer'
+import { LibraryLessonCard } from '@/components/library/LibraryLessonCard'
+import { LibraryNotice } from '@/components/library/LibraryNotice'
+import { Paywall } from '@/components/library/Paywall'
+import { getViewer } from '@/components/library/viewer'
+import '@/components/library/library.css'
+import { findFolder, findLesson, folderHref, getLibrary, type LibraryLesson } from '@/lib/folders'
+import { getProgressForUser, toProgressMap } from '@/lib/progress'
 
 interface Props {
-  params: Promise<{
-    folderName: string
-    videoId: string
-  }>
+  params: Promise<{ folderName: string; videoId: string }>
 }
 
-export default async function VideoPage({ params }: Props) {
-  const profile = await getCurrentUserProfile()
+const NEXT_SIZE = 10
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { folderName } = await params
+  // The folder name only — the lesson title is not exposed before the access check.
+  return { title: safeDecode(folderName) ?? 'שיעור' }
+}
+
+/** Lessons to watch next: the ones after this lesson in the folder (wrapping), same subfolder first. */
+function nextLessons(lessons: LibraryLesson[], current: LibraryLesson): LibraryLesson[] {
+  const index = lessons.findIndex((l) => l.id === current.id)
+  const rest = index === -1 ? lessons : [...lessons.slice(index + 1), ...lessons.slice(0, index)]
+  const same = rest.filter((l) => l.category === current.category)
+  const other = rest.filter((l) => l.category !== current.category)
+  return [...same, ...other].slice(0, NEXT_SIZE)
+}
+
+function uploadDate(iso: string): string | null {
+  const date = new Date(iso)
+  if (!iso || Number.isNaN(date.getTime())) return null
+  return date.toLocaleDateString('he-IL', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jerusalem' })
+}
+
+export default async function LessonPage({ params }: Props) {
   const { folderName, videoId } = await params
-  const decodedFolderName = decodeURIComponent(folderName)
+  const name = safeDecode(folderName)
+  if (!name || !/^\d{1,20}$/.test(videoId)) notFound()
 
-  if (!profile) {
-    redirect('/login')
-  }
+  const viewer = await getViewer()
+  const backHref = folderHref(name)
+  const backLabel = `חזרה ל${name}`
 
-  const hasAccess = await hasAccessToPremiumContent()
-
-  if (!hasAccess) {
-    redirect('/packages')
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let videoData: any = null
-  try {
-    const response = await fetch(
-      `https://api.vimeo.com/videos/${videoId}`,
-      {
-        headers: {
-          'Authorization': `bearer ${process.env.VIMEO_ACCESS_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store'
-      }
+  // ── No access: paywall. Nothing about the video is fetched or rendered. ──
+  if (!viewer.hasAccess) {
+    return (
+      <PageShell width="content" eyebrow="ספריית השיעורים" title={name}>
+        <Paywall backHref={backHref} backLabel={backLabel} />
+      </PageShell>
     )
-
-    if (!response.ok) {
-      return notFound()
-    }
-
-    videoData = await response.json()
-  } catch (error) {
-    console.error('Error fetching video:', error)
-    return notFound()
   }
+
+  const library = await getLibrary()
+  if (!library) {
+    return (
+      <PageShell width="content" eyebrow="ספריית השיעורים" title={name}>
+        <LibraryNotice
+          kind="error"
+          title="השיעור לא נטען כרגע"
+          action={
+            <ButtonLink href={`${backHref}/${videoId}`} variant="secondary">
+              לנסות שוב
+            </ButtonLink>
+          }
+        >
+          משהו השתבש בדרך אל השיעור. זה בדרך כלל חולף תוך דקה — נסי לרענן.
+        </LibraryNotice>
+      </PageShell>
+    )
+  }
+
+  // Only lessons that are part of the library can be played — not any id in the Vimeo account.
+  const lesson = findLesson(library, videoId)
+  if (!lesson) notFound()
+  const folder = findFolder(library, lesson.folderName)
+  if (!folder) notFound()
+  // Canonical URL: the lesson under its own top-level folder.
+  if (folder.name !== name) redirect(lesson.href)
+
+  const rows = viewer.userId ? await getProgressForUser(viewer.userId) : []
+  const progress = toProgressMap(rows)
+  const saved = rows.find((row) => row.vimeoId === lesson.id)
+  const upNext = nextLessons(folder.lessons, lesson)
+  const uploaded = uploadDate(lesson.createdAt)
 
   return (
-    <main className="min-h-screen bg-[#FDFCFA]">
+    <PageShell width="full" flush>
+      <LessonPlayer
+        key={lesson.id}
+        vimeoId={lesson.id}
+        title={lesson.title}
+        backHref={folder.href}
+        backLabel={backLabel}
+        durationSeconds={lesson.duration}
+        initialPosition={saved?.positionSeconds ?? 0}
+        initialCompleted={saved?.completed ?? false}
+      />
 
-      {/* Breadcrumb bar */}
-      <div className="border-b border-[#EBE5DC]">
-        <div className="max-w-5xl mx-auto px-5 sm:px-6 md:px-12 py-4">
-          <div className="flex items-center gap-2 font-body text-xs tracking-wide text-[#A39888] overflow-x-auto whitespace-nowrap">
-            <Link href="/videos" className="hover:text-[#C9A871] transition-colors">
-              לכל סוגי השיעורים
-            </Link>
-            <span className="text-[#EBE5DC]">/</span>
-            <Link 
-              href={`/videos/${encodeURIComponent(decodedFolderName)}`}
-              className="hover:text-[#C9A871] transition-colors"
-            >
-              {decodedFolderName}
-            </Link>
-            <span className="text-[#EBE5DC]">/</span>
-            <span className="text-[#5C4D3C]">{videoData.name}</span>
+      <Section width="content" size="compact">
+        <header className="lib-lesson-head">
+          <p className="type-label">{lesson.category ? `${folder.name} · ${lesson.category}` : folder.name}</p>
+          <h1 className="type-h1">{lesson.title}</h1>
+          <div className="lib-lesson-meta">
+            {lesson.duration > 0 && <Chip tone="solid">{formatLessonDuration(lesson.duration)}</Chip>}
+            {lesson.category && <Chip>{lesson.category}</Chip>}
+            {uploaded && <span className="lib-lesson-date">עלה ב־{uploaded}</span>}
           </div>
-        </div>
-      </div>
+        </header>
+        {lesson.description && <p className="type-body lib-lesson-text">{lesson.description}</p>}
+      </Section>
 
-      {/* Player */}
-      <section className="bg-[#1A1410]">
-        <div className="max-w-5xl mx-auto">
-          <div className="aspect-video">
-            <iframe
-              src={`https://player.vimeo.com/video/${videoId}?badge=0&autopause=0&player_id=0&app_id=${process.env.NEXT_PUBLIC_VIMEO_APP_ID}`}
-              className="w-full h-full"
-              frameBorder="0"
-              allow="autoplay; fullscreen; picture-in-picture; clipboard-write"
-              title={videoData.name}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Video Info */}
-      <section className="section-padding border-b border-[#EBE5DC]">
-        <div className="max-w-5xl mx-auto px-5 sm:px-6 md:px-12">
-          <h1 className="font-heading text-[clamp(1.5rem,3vw,2.5rem)] font-light text-[#1A1410] mb-4">
-            {videoData.name}
-          </h1>
-          
-          {videoData.description && (
-            <p className="font-body text-[#5C4D3C] leading-8 mb-8 whitespace-pre-wrap max-w-3xl">
-              {videoData.description}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-6 font-body text-xs text-[#A39888] pt-6 border-t border-[#EBE5DC]">
-            {videoData.duration && (
-              <div>
-                <span className="text-[#5C4D3C]">משך</span>
-                <span className="mx-2 text-[#EBE5DC]">·</span>
-                {Math.floor(videoData.duration / 60)} דקות
-              </div>
-            )}
-            {videoData.created_time && (
-              <div>
-                <span className="text-[#5C4D3C]">הועלה</span>
-                <span className="mx-2 text-[#EBE5DC]">·</span>
-                {new Date(videoData.created_time).toLocaleDateString('he-IL')}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Back */}
-      <section className="py-8 sm:py-12">
-        <div className="max-w-5xl mx-auto px-5 sm:px-6 md:px-12">
-          <Link
-            href={`/videos/${encodeURIComponent(decodedFolderName)}`}
-            className="inline-flex items-center gap-2 font-body text-sm text-[#5C4D3C] hover:text-[#C9A871] transition-colors"
+      {upNext.length > 0 && (
+        <Section tone="paper" width="full" size="compact" label={`עוד שיעורים ב${folder.name}`}>
+          <Rail
+            title={`עוד ב${folder.name}`}
+            count={lessonsLabel(folder.lessons.length)}
+            href={folder.href}
+            hrefLabel="לכל השיעורים"
           >
-            ← חזרה ל{decodedFolderName}
-          </Link>
-        </div>
-      </section>
-    </main>
+            {upNext.map((item, i) => (
+              <LibraryLessonCard
+                key={item.id}
+                lesson={item}
+                progress={progress[item.id]}
+                label={item.category}
+                seed={i}
+                showDescription={false}
+              />
+            ))}
+          </Rail>
+        </Section>
+      )}
+
+      <Section width="content" size="compact" rule>
+        <BackLink href={folder.href}>{backLabel}</BackLink>
+      </Section>
+    </PageShell>
   )
 }

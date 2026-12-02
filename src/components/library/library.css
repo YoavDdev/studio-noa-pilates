@@ -1,0 +1,417 @@
+/* Member library (/videos/**) — page-level styles on top of the site system.
+   Tokens and components come from globals.css / src/components/site. */
+
+/* ── Page head on full-width, flush shells ─────────────────────── */
+.lib-shell.ng-shell[data-flush] {
+  padding-top: clamp(2rem, 5vw, 4.5rem);
+}
+.lib-shell .ng-pagehead {
+  margin-bottom: 0;
+}
+.lib-head-meta {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* ── Back link ─────────────────────────────────────────────────── */
+.lib-back {
+  gap: 0.5rem;
+}
+
+/* ── Search ────────────────────────────────────────────────────── */
+.lib-search {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: min(100%, 30rem);
+}
+.lib-search--wide {
+  width: min(100%, 40rem);
+}
+.lib-search-field {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.lib-search-field .ng-input {
+  width: 100%;
+  height: 100%;
+  padding-inline-start: 2.75rem;
+}
+.lib-search--wide .ng-input {
+  padding-inline-end: 3rem;
+}
+.lib-search-field input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+}
+.lib-search-icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 1rem;
+  margin-block: auto;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+.lib-search-clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+.lib-search-clear:hover {
+  color: var(--color-ink);
+}
+
+/* ── Access strip (browsing without a subscription) ────────────── */
+.lib-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem) clamp(1.25rem, 3vw, 2.25rem);
+  border: 1px solid var(--color-ink);
+  background: var(--color-chalk);
+}
+.lib-access p {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: 46ch;
+  color: var(--color-ink-soft);
+}
+.lib-access svg {
+  flex: none;
+  margin-top: 0.3em;
+  color: var(--color-wood);
+}
+
+/* ── Bento of folders ──────────────────────────────────────────── */
+.lib-bento {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3rem) clamp(1rem, 2vw, 1.75rem);
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+.lib-bento > li {
+  display: flex;
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  /* one column: every frame the same shape (Placeholder's ratio is inline) */
+  .lib-tile .ng-ph {
+    aspect-ratio: 16 / 10 !important;
+  }
+}
+@media (min-width: 768px) {
+  .lib-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .lib-bento > li[data-span='12'] {
+    grid-column: span 12;
+  }
+  .lib-bento > li[data-span='7'] {
+    grid-column: span 7;
+  }
+  .lib-bento > li[data-span='5'] {
+    grid-column: span 5;
+  }
+  .lib-bento > li[data-span='4'] {
+    grid-column: span 4;
+  }
+}
+.lib-tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  border-bottom: 1px solid var(--color-ink);
+}
+.lib-tile .ng-ph {
+  width: 100%;
+  border: 1px solid var(--color-line);
+}
+.lib-tile .ng-ph-layer {
+  transition: transform 1.2s var(--ease-editorial);
+}
+.lib-tile-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-block: 1.1rem 1.25rem;
+}
+.lib-tile-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+}
+.lib-tile-num {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  color: var(--color-wood);
+}
+.lib-tile-name {
+  position: relative;
+  padding-bottom: 0.1em;
+}
+.lib-tile-name::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--color-gold);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.7s var(--ease-editorial);
+}
+[dir='ltr'] .lib-tile-name::after {
+  transform-origin: 0 50%;
+}
+.lib-tile-text {
+  max-width: 44ch;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+.lib-tile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+}
+.lib-tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+}
+.lib-tile-count {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.lib-tile-foot .ng-arrow {
+  transition: transform 0.6s var(--ease-editorial);
+}
+.lib-tile:hover .lib-tile-name::after,
+.lib-tile:focus-visible .lib-tile-name::after {
+  transform: scaleX(1);
+}
+.lib-tile:hover .lib-tile-foot .ng-arrow,
+.lib-tile:focus-visible .lib-tile-foot .ng-arrow {
+  transform: translateX(calc(var(--dir, -1) * 6px));
+}
+@media (hover: hover) {
+  .lib-tile:hover .ng-ph-layer {
+    transform: scale(1.04);
+  }
+}
+
+/* ── Rails section ─────────────────────────────────────────────── */
+.lib-rails-head {
+  margin-bottom: clamp(1.75rem, 3.5vw, 3rem);
+}
+
+/* ── Lesson grid + filters ─────────────────────────────────────── */
+.lib-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: clamp(1.25rem, 2.5vw, 1.75rem);
+  border-bottom: 1px solid var(--color-line);
+}
+.lib-chip-n {
+  margin-inline-start: 0.35rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.lib-count {
+  margin-block: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+.lib-grid {
+  display: grid;
+  gap: clamp(2.25rem, 4vw, 3rem) clamp(1rem, 2vw, 1.5rem);
+}
+.lib-grid > li {
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .lib-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .lib-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.lib-more {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+.lib-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* ── Empty / error notice ──────────────────────────────────────── */
+.lib-notice {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+  padding: clamp(2rem, 5vw, 3.5rem);
+  border: 1px solid var(--rule-color, var(--color-line));
+  border-top-color: var(--color-ink);
+}
+.lib-notice-stick {
+  width: 3rem;
+  height: 1px;
+  background: var(--color-gold);
+  transform: rotate(-24deg);
+  transform-origin: 100% 50%;
+  margin-bottom: 0.75rem;
+}
+.lib-notice-text {
+  max-width: 48ch;
+  color: var(--body-color, var(--color-ink-soft));
+}
+.lib-notice-action {
+  margin-top: 0.75rem;
+}
+
+/* ── Player stage (dark band) ──────────────────────────────────── */
+.lib-stage {
+  background: var(--color-ink);
+}
+.lib-stage-inner {
+  padding-block: clamp(1rem, 2.5vw, 2rem) clamp(1rem, 2vw, 1.5rem);
+}
+.lib-player {
+  position: relative;
+  /* as wide as fits while the whole 16:9 frame stays on screen under the header */
+  width: min(100%, max(18rem, calc((100svh - var(--spacing-header) - 11rem) * 16 / 9)));
+  margin-inline: auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid var(--color-line-dark);
+}
+.lib-player-frame,
+.lib-player-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.lib-player-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--color-on-dark-muted);
+  pointer-events: none;
+}
+.lib-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: clamp(0.9rem, 2vw, 1.25rem);
+}
+.lib-stage-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-inline-start: auto;
+}
+.lib-stage-status {
+  font-size: 0.8125rem;
+  color: var(--color-on-dark-muted);
+}
+.lib-complete > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* ── Lesson info ───────────────────────────────────────────────── */
+.lib-lesson-head {
+  display: grid;
+  gap: 1.1rem;
+  padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  border-bottom: 1px solid var(--color-ink);
+}
+.lib-lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lib-lesson-date {
+  margin-inline-start: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.lib-lesson-text {
+  max-width: 62ch;
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--color-ink-soft);
+}
+
+/* ── Paywall ───────────────────────────────────────────────────── */
+.lib-paywall {
+  align-items: flex-start;
+  gap: 1.1rem;
+  max-width: 44rem;
+}
+.lib-paywall-icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--color-line-dark);
+  color: var(--color-gold);
+}
+.lib-paywall-text {
+  max-width: 46ch;
+  color: var(--color-on-dark-muted);
+}
+.lib-paywall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-tile .ng-ph-layer,
+  .lib-tile-name::after,
+  .lib-tile-foot .ng-arrow {
+    transition: none;
+  }
+}

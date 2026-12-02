@@ -1,0 +1,461 @@
+/* ═══════════════════════════════════════════════════════════════
+   ACCOUNT — auth forms, /packages, /profile, legal prose.
+   Shared pieces (buttons, fields, cards, chips, type) come from
+   src/components/site/site.css. Classes here are prefixed acct-.
+   Tokens only; sharp corners; no shadows.
+   ═══════════════════════════════════════════════════════════════ */
+@layer theme, base, components, utilities;
+@layer components {
+/* ── Auth forms ─────────────────────────────────────── */
+.acct-form {
+  display: grid;
+  gap: 1.5rem;
+}
+.acct-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+.acct-link {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color 0.3s var(--ease-editorial);
+}
+.acct-link:hover {
+  color: var(--color-wood);
+}
+.on-dark .acct-link {
+  color: var(--color-on-dark);
+}
+.on-dark .acct-link:hover {
+  color: var(--color-gold);
+}
+button.acct-link {
+  cursor: pointer;
+}
+.acct-small {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--body-color, var(--color-muted));
+}
+.acct-or {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 2rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+.acct-or::before,
+.acct-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+/* Google button: the shared secondary Button, with the mark inside its label */
+.acct-google > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.acct-google svg {
+  flex: none;
+}
+.acct-foot {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+
+/* Password field with a show/hide toggle (built on the shared ng-field classes) */
+.acct-pw {
+  position: relative;
+}
+.acct-pw .ng-input {
+  padding-inline-end: 4.75rem;
+}
+/* the input is dir=ltr, so its inline-end is the right edge — pad the visual left instead */
+[dir='rtl'] .acct-pw .ng-input[dir='ltr'] {
+  padding-inline: 4.75rem 1rem;
+}
+.acct-pw-toggle {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  min-width: 4.25rem;
+  padding-inline: 0.9rem;
+  border-inline-start: 1px solid var(--color-line);
+  background: var(--color-chalk);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  transition:
+    background-color 0.3s var(--ease-editorial),
+    color 0.3s var(--ease-editorial);
+}
+.acct-pw-toggle:hover {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.acct-pw-toggle:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ── Notices ────────────────────────────────────────── */
+.acct-notice {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-line);
+  border-inline-start: 3px solid var(--color-ink);
+  background: var(--color-chalk);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+  text-align: start;
+}
+.acct-notice strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.acct-notice[data-tone='error'] {
+  border-inline-start-color: var(--color-danger);
+}
+.acct-notice[data-tone='error'] strong {
+  color: var(--color-danger);
+}
+.acct-notice[data-tone='success'] {
+  border-inline-start-color: var(--color-success);
+}
+.acct-notice[data-tone='success'] strong {
+  color: var(--color-success);
+}
+.acct-notice[data-tone='info'] {
+  border-inline-start-color: var(--color-gold);
+}
+.on-dark .acct-notice {
+  border-color: var(--color-line-dark);
+  border-inline-start-color: var(--color-gold);
+  background: transparent;
+  color: var(--color-on-dark-muted);
+}
+.on-dark .acct-notice strong {
+  color: var(--color-on-dark);
+}
+
+/* Full "done" panel (mail sent, password changed, subscription active) */
+.acct-done {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-ink);
+}
+.acct-done-mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--color-ink);
+  color: var(--color-ink);
+}
+.acct-done .type-body {
+  max-width: 34rem;
+}
+.acct-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
+}
+
+/* ── Plans (/packages) — same look as the homepage pricing block ── */
+.acct-plans {
+  display: grid;
+  gap: 1rem;
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+.acct-plan {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(1.75rem, 3.6vw, 3.5rem);
+  border: 1px solid var(--color-ink);
+  background: var(--color-cream);
+}
+.acct-plan[data-featured] {
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+.acct-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.75rem;
+}
+.acct-plan-head .type-label {
+  font-size: 0.8125rem;
+}
+.acct-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: clamp(1.5rem, 3vw, 2.75rem);
+}
+.acct-price-num {
+  display: inline-flex;
+  align-items: flex-start;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(5rem, 11vw, 9rem);
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+}
+.acct-price-num small {
+  margin-top: 0.35em;
+  margin-inline-end: 0.15em;
+  font-size: 0.3em;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--accent-text, var(--color-wood));
+}
+.acct-price-per {
+  font-size: 0.9375rem;
+  color: var(--label-color, var(--color-muted));
+}
+.acct-plan-list {
+  flex: 1;
+  margin-block: clamp(1.75rem, 3vw, 2.75rem);
+  border-top: 1px solid var(--rule-color, var(--color-line));
+}
+.acct-plan-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--rule-color, var(--color-line));
+}
+.acct-plan-list li::before {
+  content: '';
+  flex: none;
+  width: 0.9rem;
+  height: 1.5px;
+  background: var(--color-gold);
+  transform: rotate(-58deg);
+}
+.acct-plan-cta {
+  display: grid;
+  gap: 1rem;
+}
+/* PayPal renders its own iframe buttons; give them a calm light bed on both cards */
+.acct-paypal {
+  display: grid;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 1rem;
+  border: 1px solid var(--rule-color, var(--color-line));
+  background: var(--color-chalk);
+  color: var(--color-ink-soft);
+}
+.acct-paypal-note {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+  text-align: center;
+}
+.acct-soon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 0.75rem 1.25rem;
+  border: 1px dashed var(--rule-color, var(--color-muted));
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--body-color, var(--color-ink-soft));
+}
+@media (min-width: 900px) {
+  .acct-plans {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 0;
+    align-items: end;
+  }
+  .acct-plan {
+    border-inline-end: 0;
+  }
+  .acct-plan[data-featured] {
+    padding-block: clamp(3rem, 5vw, 5.5rem);
+  }
+}
+
+/* Small-print row under the plans */
+.acct-terms {
+  display: grid;
+  gap: 0;
+  margin-top: clamp(3rem, 6vw, 5rem);
+  border-top: 1px solid var(--color-ink);
+}
+.acct-terms > div {
+  padding-block: 1.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.acct-terms dt {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.acct-terms dd {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--color-ink-soft);
+}
+@media (min-width: 768px) {
+  .acct-terms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .acct-terms > div {
+    border-bottom: 0;
+  }
+}
+
+/* ── Definition rows (profile) ──────────────────────── */
+.acct-rows {
+  border-top: 1px solid var(--rule-color, var(--color-ink));
+}
+.acct-rows > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--rule-color, var(--color-line));
+}
+.acct-rows dt {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  color: var(--label-color, var(--color-muted));
+}
+.acct-rows dd {
+  font-size: 1rem;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.acct-skeleton {
+  display: inline-block;
+  width: 6rem;
+  height: 1em;
+  vertical-align: middle;
+  background: var(--rule-color, var(--color-line));
+}
+
+/* ── Confirm dialog ─────────────────────────────────── */
+.acct-dialog {
+  width: min(34rem, calc(100vw - 2 * var(--spacing-gutter)));
+  max-height: calc(100svh - 2rem);
+  margin: auto;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--color-ink);
+  background: var(--color-cream);
+  color: var(--color-ink);
+  overflow: auto;
+}
+.acct-dialog::backdrop {
+  background: rgb(26 20 16 / 0.6);
+}
+.acct-dialog-body {
+  display: grid;
+  gap: 1rem;
+}
+.acct-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.acct-dialog-actions > * {
+  flex: 1 1 12rem;
+}
+.acct-danger.ng-btn--ghost {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+.acct-danger.ng-btn--ghost::before {
+  background: var(--color-danger);
+}
+.acct-danger.ng-btn--ghost:hover,
+.acct-danger.ng-btn--ghost:focus-visible {
+  border-color: var(--color-danger);
+  color: var(--color-chalk);
+}
+
+/* ── Legal prose (/terms, /privacy) ─────────────────── */
+.acct-prose {
+  counter-reset: none;
+}
+.acct-prose section {
+  padding-block: clamp(1.5rem, 3vw, 2.25rem);
+  border-bottom: 1px solid var(--color-line);
+}
+.acct-prose section:first-child {
+  padding-top: 0;
+}
+.acct-prose h2 {
+  margin-bottom: 0.9rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+  line-height: 1.25;
+  color: var(--color-ink);
+}
+.acct-prose p {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: var(--color-ink-soft);
+}
+.acct-prose p + p,
+.acct-prose ul + p,
+.acct-prose p + ul {
+  margin-top: 1rem;
+}
+.acct-prose ul {
+  display: grid;
+  gap: 0.6rem;
+}
+.acct-prose li {
+  position: relative;
+  padding-inline-start: 1.6rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-ink-soft);
+}
+.acct-prose li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.85em;
+  width: 0.9rem;
+  height: 1px;
+  background: var(--color-ink);
+}
+.acct-prose-foot {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+}

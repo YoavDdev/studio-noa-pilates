@@ -1,67 +1,55 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { isAdmin } from '@/lib/auth-helpers'
+import { revalidatePath } from 'next/cache'
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { jsonError, logFailure, parseJson, requireAdmin } from '../_lib/guard'
 
 export const dynamic = 'force-dynamic'
 
-// GET - fetch all folder settings
-export async function GET() {
-  try {
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from('folder_settings')
-      .select('*')
-      .order('sort_order', { ascending: true })
+const FOLDER_COLUMNS = 'folder_name, subtitle, sort_order, image_url, is_visible'
 
-    if (error) {
-      console.error('[Folder Settings] Error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json({ settings: data || [] })
-  } catch (error) {
-    console.error('[Folder Settings] Error:', error)
-    return NextResponse.json({ error: 'Failed to fetch settings' }, { status: 500 })
-  }
+/** Cover images must live in our own public bucket — no arbitrary URLs. */
+function isFolderImageUrl(url: string) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  return !!base && url.startsWith(`${base.replace(/\/$/, '')}/storage/v1/object/public/folder-images/`)
 }
 
-// POST - upsert folder settings (admin only)
-export async function POST(request: NextRequest) {
+const bodySchema = z
+  .object({
+    folder_name: z.string({ required_error: 'חסר שם תיקייה' }).trim().min(1, 'חסר שם תיקייה').max(200, 'שם התיקייה ארוך מדי'),
+    subtitle: z.string().trim().max(300, 'כותרת המשנה ארוכה מדי (עד 300 תווים)').optional(),
+    is_visible: z.boolean({ invalid_type_error: 'ערך תצוגה לא תקין' }).optional(),
+    image_url: z
+      .string()
+      .max(1000, 'כתובת התמונה לא תקינה')
+      .refine(isFolderImageUrl, 'כתובת התמונה לא תקינה')
+      .nullable()
+      .optional(),
+  })
+  .refine((v) => v.subtitle !== undefined || v.is_visible !== undefined || v.image_url !== undefined, {
+    message: 'אין מה לשמור',
+  })
+
+// Saves only the fields that were sent; everything else on the row stays as it is.
+export async function POST(request: Request) {
+  const guard = await requireAdmin()
+  if (!guard.ok) return guard.response
+
+  const body = await parseJson(request, bodySchema)
+  if (!body.ok) return body.response
+
   try {
-    const adminAccess = await isAdmin()
-    if (!adminAccess) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
-    }
-
-    const body = await request.json()
-    const { folder_name, subtitle, sort_order, image_url } = body
-
-    if (!folder_name) {
-      return NextResponse.json({ error: 'folder_name is required' }, { status: 400 })
-    }
-
-    const supabase = await createClient()
-    const upsertData: Record<string, unknown> = {
-      folder_name,
-      subtitle: subtitle || '',
-      sort_order: sort_order ?? 50,
-    }
-    if (image_url !== undefined) upsertData.image_url = image_url
-
-    const { data, error } = await supabase
+    const { data, error } = await guard.supabase
       .from('folder_settings')
-      .upsert(upsertData, { onConflict: 'folder_name' })
-      .select()
-      .single()
+      .upsert(body.data, { onConflict: 'folder_name' })
+      .select(FOLDER_COLUMNS)
+      .maybeSingle()
+    if (error) throw error
+    if (!data) return jsonError('השינוי לא נשמר. נסי שוב', 500)
 
-    if (error) {
-      console.error('[Folder Settings] Upsert error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json({ success: true, setting: data })
+    revalidatePath('/')
+    return NextResponse.json({ setting: data })
   } catch (error) {
-    console.error('[Folder Settings] Error:', error)
-    return NextResponse.json({ error: 'Failed to save settings' }, { status: 500 })
+    logFailure('folder-settings POST', error)
+    return jsonError('השינוי לא נשמר. נסי שוב', 500)
   }
 }

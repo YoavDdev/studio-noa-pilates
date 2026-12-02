@@ -1,140 +1,123 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { Resend } from 'resend'
+import { z } from 'zod'
+import { AUDIENCE_USER_TYPES } from '@/components/admin/model'
+import { SITE } from '@/config/site'
+import { escapeHtml } from '@/lib/email'
+import { jsonError, logFailure, parseJson, requireAdmin } from '../_lib/guard'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
-const FROM = process.env.RESEND_FROM_EMAIL || 'noa@studio-noa.com'
-const FROM_NAME = 'נועה גורלניק | סטודיו פילאטיס'
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://studio-noa-pilates.vercel.app'
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
-export async function POST(req: Request) {
+const EMAIL_BATCH = 100 // Resend batch limit
+const MAX_RECIPIENTS = 2000
+
+const bodySchema = z
+  .object({
+    subject: z.string({ required_error: 'חסר נושא להודעה' }).trim().min(1, 'חסר נושא להודעה').max(150, 'הנושא ארוך מדי (עד 150 תווים)'),
+    body: z.string({ required_error: 'חסר תוכן להודעה' }).trim().min(1, 'חסר תוכן להודעה').max(5000, 'ההודעה ארוכה מדי (עד 5,000 תווים)'),
+    channel: z.enum(['email', 'site', 'both'], { errorMap: () => ({ message: 'יש לבחור איך לשלוח' }) }),
+    audience: z.enum(['all', 'subscription', 'trial', 'free'], { errorMap: () => ({ message: 'קבוצת נמענות לא מוכרת' }) }).optional(),
+    userIds: z
+      .array(z.string().uuid('נמענת לא תקינה'), { invalid_type_error: 'רשימת הנמענות לא תקינה' })
+      .min(1, 'יש לבחור לפחות נמענת אחת')
+      .max(500, 'אפשר לבחור עד 500 נמענות בכל שליחה')
+      .optional(),
+  })
+  .refine((v) => (v.audience === undefined) !== (v.userIds === undefined), { message: 'יש לבחור למי לשלוח' })
+
+type DeliveryStatus = 'sent' | 'failed' | 'skipped'
+type Recipient = { id: string; email: string | null; full_name: string | null }
+
+function emailHtml(body: string) {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://noaguralnik.co.il').replace(/\/$/, '')
+  return `<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#faf7f1;font-family:Arial,Helvetica,sans-serif;direction:rtl;">
+  <div style="max-width:560px;margin:40px auto;background:#fdfcfa;border:1px solid #1a1410;">
+    <div style="padding:28px 36px;border-bottom:1px solid #ddd3c3;font-size:20px;color:#1a1410;">${escapeHtml(SITE.name)}</div>
+    <div style="padding:32px 36px;color:#4a3f33;font-size:16px;line-height:1.8;">${escapeHtml(body).replace(/\r?\n/g, '<br>')}</div>
+    <div style="padding:20px 36px;border-top:1px solid #ddd3c3;font-size:13px;">
+      <a href="${siteUrl}" style="color:#1a1410;">לכניסה לאתר</a>
+    </div>
+  </div>
+</body>
+</html>`
+}
+
+// Sends one message to a group or to chosen users: by email, as an in-site
+// message (the bell), or both. Answers with one result per recipient.
+export async function POST(request: Request) {
+  const guard = await requireAdmin()
+  if (!guard.ok) return guard.response
+
+  const parsed = await parseJson(request, bodySchema)
+  if (!parsed.ok) return parsed.response
+  const { subject, body, channel, audience, userIds } = parsed.data
+
   try {
-    const supabase = await createClient()
+    let query = guard.supabase.from('profiles').select('id, email, full_name').limit(MAX_RECIPIENTS)
+    if (userIds) query = query.in('id', userIds)
+    else if (audience && audience !== 'all') query = query.in('user_type', AUDIENCE_USER_TYPES[audience])
+    const { data, error } = await query
+    if (error) throw error
+    const recipients = (data ?? []) as Recipient[]
+    if (recipients.length === 0) return jsonError('לא נמצאו נמענות לשליחה', 404)
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const wantsEmail = channel !== 'site'
+    const wantsSite = channel !== 'email'
+    const emailStatus = new Map<string, DeliveryStatus>()
+    const siteStatus = new Map<string, DeliveryStatus>()
 
-    const { data: adminProfile } = await supabase
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', user.id)
-      .single()
-
-    if (!adminProfile?.is_admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-
-    const { subject, body, audience, channel = 'both', userIds } = await req.json()
-
-    if (!subject || !body) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
-    }
-
-    // channel: 'email' | 'site' | 'both'
-    const sendEmail = channel === 'email' || channel === 'both'
-    const sendSite  = channel === 'site'  || channel === 'both'
-
-    let recipients: { id: string; email: string; full_name: string }[] = []
-
-    if (Array.isArray(userIds) && userIds.length > 0) {
-      // Specific users
-      const { data, error: fetchError } = await supabase
-        .from('profiles')
-        .select('id, email, full_name')
-        .in('id', userIds)
-      if (fetchError) throw fetchError
-      recipients = data || []
-    } else {
-      // Audience group
-      let query = supabase.from('profiles').select('id, email, full_name')
-      if (audience === 'subscription') query = query.eq('user_type', 'subscription')
-      else if (audience === 'trial')    query = query.eq('user_type', 'trial')
-      else if (audience === 'free')     query = query.eq('user_type', 'free')
-      const { data, error: fetchError } = await query
-      if (fetchError) throw fetchError
-      recipients = data || []
-    }
-
-    if (!recipients || recipients.length === 0) {
-      return NextResponse.json({ count: 0 })
-    }
-
-    const emailHtml = `
-      <!DOCTYPE html>
-      <html dir="rtl" lang="he">
-      <head>
-        <meta charset="UTF-8">
-        <style>
-          body { font-family: 'Assistant', Arial, sans-serif; background: #FAF8F3; margin: 0; padding: 0; direction: rtl; }
-          .container { max-width: 560px; margin: 40px auto; background: #fff; border: 1px solid #EBE5DC; }
-          .header { padding: 32px 40px 24px; border-bottom: 1px solid #EBE5DC; }
-          .logo { font-size: 22px; font-weight: 300; color: #1A1410; letter-spacing: 0.02em; }
-          .content { padding: 32px 40px; color: #1A1410; font-size: 15px; line-height: 1.8; white-space: pre-wrap; }
-          .footer { padding: 20px 40px; border-top: 1px solid #EBE5DC; color: #A39888; font-size: 12px; text-align: center; }
-          a { color: #C9A871; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <div class="logo">נועה גורלניק</div>
-          </div>
-          <div class="content">${body.replace(/\n/g, '<br/>')}</div>
-          <div class="footer">
-            <a href="${SITE_URL}">כניסה לסטודיו</a>
-          </div>
-        </div>
-      </body>
-      </html>
-    `
-
-    if (sendSite) {
-      const siteMessageData = recipients.map(r => ({
-        user_id: r.id,
-        subject,
-        body,
-        is_read: false,
-        created_at: new Date().toISOString()
-      }))
-      const { error: msgError } = await supabase
+    if (wantsSite) {
+      const { error: insertError } = await guard.supabase
         .from('user_messages')
-        .insert(siteMessageData)
-      if (msgError) {
-        console.error('[Broadcast] Message insert error:', msgError.message)
-      }
+        .insert(recipients.map((r) => ({ user_id: r.id, subject, body, is_read: false })))
+      if (insertError) logFailure('broadcast site messages', insertError)
+      for (const r of recipients) siteStatus.set(r.id, insertError ? 'failed' : 'sent')
     }
 
-    if (sendEmail) {
-      console.log(`[Broadcast] Sending email from: ${FROM_NAME} <${FROM}>`)
-      console.log(`[Broadcast] Recipients:`, recipients.map(r => r.email))
-      const emailChunks: typeof recipients[] = []
-      for (let i = 0; i < recipients.length; i += 50) {
-        emailChunks.push(recipients.slice(i, i + 50))
-      }
-      for (const chunk of emailChunks) {
-        const results = await Promise.allSettled(
-          chunk.map(r =>
-            resend.emails.send({
-              from: `${FROM_NAME} <${FROM}>`,
-              to: r.email,
-              subject,
-              html: emailHtml,
-            })
-          )
-        )
-        results.forEach((result, i) => {
-          if (result.status === 'rejected') {
-            console.error(`[Broadcast] Email failed for ${chunk[i].email}:`, result.reason)
-          } else {
-            console.log(`[Broadcast] Email sent to ${chunk[i].email}:`, result.value)
+    if (wantsEmail) {
+      const withEmail = recipients.filter((r) => !!r.email)
+      for (const r of recipients) emailStatus.set(r.id, r.email ? 'failed' : 'skipped')
+
+      const apiKey = process.env.RESEND_API_KEY
+      if (!apiKey) {
+        console.error('[admin] broadcast: RESEND_API_KEY is not set')
+      } else {
+        const resend = new Resend(apiKey)
+        const from = `${SITE.name} <${process.env.RESEND_FROM_EMAIL || 'noreply@noaguralnik.co.il'}>`
+        const html = emailHtml(body)
+        for (let i = 0; i < withEmail.length; i += EMAIL_BATCH) {
+          const chunk = withEmail.slice(i, i + EMAIL_BATCH)
+          try {
+            const result = await resend.batch.send(chunk.map((r) => ({ from, to: r.email as string, subject, html })))
+            if (result.error) logFailure('broadcast email batch', result.error)
+            else for (const r of chunk) emailStatus.set(r.id, 'sent')
+          } catch (batchError) {
+            logFailure('broadcast email batch', batchError)
           }
-        })
+        }
       }
     }
 
-    return NextResponse.json({ success: true, count: recipients.length })
+    const results = recipients.map((r) => ({
+      id: r.id,
+      name: r.full_name?.trim() || r.email || 'ללא שם',
+      email: emailStatus.get(r.id) ?? null,
+      site: siteStatus.get(r.id) ?? null,
+    }))
+    const count = (status: DeliveryStatus, key: 'email' | 'site') => results.filter((r) => r[key] === status).length
+
+    return NextResponse.json({
+      count: recipients.length,
+      email: wantsEmail ? { sent: count('sent', 'email'), failed: count('failed', 'email'), skipped: count('skipped', 'email') } : null,
+      site: wantsSite ? { sent: count('sent', 'site'), failed: count('failed', 'site') } : null,
+      results,
+    })
   } catch (error) {
-    console.error('[Broadcast]', error)
-    return NextResponse.json({ error: 'Failed to send' }, { status: 500 })
+    logFailure('broadcast POST', error)
+    return jsonError('ההודעה לא נשלחה. נסי שוב', 500)
   }
 }

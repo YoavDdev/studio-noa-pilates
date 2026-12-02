@@ -1,0 +1,254 @@
+/* Admin area. Built from the site tokens (globals.css) — sharp corners, hairlines, no shadows.
+   Only what the shared components in src/components/site do not cover yet. */
+
+/* ── Section nav (tab strip) ─────────────────────────── */
+.adm-nav {
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-cream);
+}
+.adm-tabs {
+  display: flex;
+  gap: 2rem;
+  margin-inline: calc(-1 * var(--spacing-gutter));
+  padding-inline: var(--spacing-gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.adm-tabs::-webkit-scrollbar {
+  display: none;
+}
+.adm-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.25rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  color: var(--color-muted);
+  transition: color 0.3s;
+}
+.adm-tab:hover,
+.adm-tab[aria-current='page'] {
+  color: var(--color-ink);
+}
+.adm-tab[aria-current='page'] {
+  font-weight: 500;
+}
+.adm-tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--color-ink);
+}
+.adm-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── Stats ───────────────────────────────────────────── */
+.adm-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--color-ink);
+}
+.adm-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1.25rem 0 1.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.adm-stat dd {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  line-height: 1;
+}
+.adm-stat dt {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-ink-soft);
+}
+@media (min-width: 768px) {
+  .adm-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0 1.5rem;
+  }
+}
+
+/* ── Table ───────────────────────────────────────────── */
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--color-ink);
+}
+.adm-table th {
+  padding: 0.9rem 0.75rem;
+  text-align: start;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+.adm-table td {
+  padding: 0.9rem 0.75rem;
+  border-top: 1px solid var(--color-line);
+  vertical-align: middle;
+  font-size: 0.9375rem;
+}
+.adm-table th:first-child,
+.adm-table td:first-child {
+  padding-inline-start: 0;
+}
+.adm-table th:last-child,
+.adm-table td:last-child {
+  padding-inline-end: 0;
+  text-align: end;
+}
+
+/* ── Dialogs (native <dialog>: focus trap, Escape and inert page for free) ── */
+html:has(.adm-dialog[open]) {
+  overflow: hidden;
+}
+.adm-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-ink);
+  background: var(--color-chalk);
+  color: var(--color-ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.adm-dialog::backdrop {
+  background: rgb(26 20 16 / 0.55);
+}
+/* Side panel on wide screens, full sheet on a phone */
+.adm-dialog--drawer {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+}
+@media (min-width: 768px) {
+  .adm-dialog--drawer {
+    width: min(30rem, 100vw);
+    margin-inline-start: auto;
+    border-inline-start: 1px solid var(--color-ink);
+  }
+}
+
+/* ── Controls ────────────────────────────────────────── */
+.ng-btn.adm-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+.ng-btn.adm-danger::before {
+  background: var(--color-danger);
+}
+.ng-btn.adm-danger:hover,
+.ng-btn.adm-danger:focus-visible {
+  border-color: var(--color-danger);
+  color: var(--color-chalk);
+}
+.ng-btn.adm-danger-solid {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-chalk);
+}
+.ng-btn.adm-danger-solid::before {
+  background: var(--color-ink);
+}
+.ng-btn.adm-danger-solid:hover,
+.ng-btn.adm-danger-solid:focus-visible {
+  border-color: var(--color-ink);
+  color: var(--color-chalk);
+}
+
+.adm-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  transition: border-color 0.3s;
+}
+.adm-iconbtn:hover {
+  border-color: var(--color-ink);
+}
+.adm-iconbtn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Radio / checkbox rows with a full-width tap target */
+.adm-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-chalk);
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+.adm-choice:hover,
+.adm-choice:has(input:checked) {
+  border-color: var(--color-ink);
+}
+.adm-choice:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.adm-choice input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-ink);
+}
+.adm-choice input:focus-visible {
+  outline: none; /* the ring is drawn on the whole row */
+}
+
+/* On/off switch — a styled checkbox */
+.adm-switch {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  border: 1px solid var(--color-ink);
+  background: var(--color-chalk);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+.adm-switch::after {
+  content: '';
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: 1.125rem;
+  background: var(--color-muted);
+  transition:
+    transform 0.4s var(--ease-editorial),
+    background-color 0.3s;
+}
+.adm-switch:checked {
+  background: var(--color-ink);
+}
+.adm-switch:checked::after {
+  background: var(--color-gold);
+  transform: translateX(calc(var(--dir) * 1.25rem));
+}
+.adm-switch:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
