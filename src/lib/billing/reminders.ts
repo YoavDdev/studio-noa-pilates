@@ -54,30 +54,34 @@ export function trialReminderQueryWindow(now: Date = new Date()): { from: string
   }
 }
 
-// ───────────────────── yearly renewal reminder ─────────────────────
+// ───────────────────── yearly plan: end-of-term notices ─────────────────────
+// The yearly plan is a fixed term that does not renew by itself. She is told when it is about to end
+// (and that nothing will be charged), once a month ahead and once in the last week.
 
-/** A yearly subscriber is told this many days before the renewal charge (promised in the terms). */
-export const YEARLY_REMINDER_DAYS = 14
-/** …and the reminder may still go out until this many days before (catches up missed runs, never "too late to act"). */
-export const YEARLY_REMINDER_LATEST_DAYS = 3
+export type YearlyEndStage = 'month' | 'week'
+/** First notice: this many days before the year ends. */
+export const YEARLY_END_FIRST_DAYS = 30
+/** Second notice: within the last days before the end. */
+export const YEARLY_END_LAST_DAYS = 7
 
-/** Is the yearly-renewal reminder due now for a subscription whose paid period ends at `currentPeriodEnd`? */
-export function yearlyRenewalReminderDue(currentPeriodEnd: string | null | undefined, now: Date = new Date()): boolean {
-  if (!currentPeriodEnd) return false
-  const end = Date.parse(currentPeriodEnd)
-  if (Number.isNaN(end)) return false
+/** Which end-of-term notice is due now for a yearly subscription that ends at `termEnd`? */
+export function yearlyEndReminderStage(termEnd: string | null | undefined, now: Date = new Date()): YearlyEndStage | null {
+  if (!termEnd) return null
+  const end = Date.parse(termEnd)
+  if (Number.isNaN(end)) return null
   const left = end - now.getTime()
-  return left <= YEARLY_REMINDER_DAYS * DAY_MS && left > YEARLY_REMINDER_LATEST_DAYS * DAY_MS
+  if (left <= 0 || left > YEARLY_END_FIRST_DAYS * DAY_MS) return null
+  return left <= YEARLY_END_LAST_DAYS * DAY_MS ? 'week' : 'month'
 }
 
-/** One reminder per subscription per renewal date. */
-export function yearlyRenewalDedupeKey(subscriptionId: string, currentPeriodEnd: string): string {
-  return `yearly_renewal:${subscriptionId}:${new Date(currentPeriodEnd).toISOString().slice(0, 10)}`
+/** One notice per subscription, per end date, per stage. */
+export function yearlyEndDedupeKey(subscriptionId: string, termEnd: string, stage: YearlyEndStage): string {
+  return `yearly_end:${subscriptionId}:${new Date(termEnd).toISOString().slice(0, 10)}:${stage}`
 }
 
-export function yearlyRenewalQueryWindow(now: Date = new Date()): { from: string; to: string } {
+export function yearlyEndQueryWindow(now: Date = new Date()): { from: string; to: string } {
   return {
-    from: new Date(now.getTime() + YEARLY_REMINDER_LATEST_DAYS * DAY_MS).toISOString(),
-    to: new Date(now.getTime() + YEARLY_REMINDER_DAYS * DAY_MS).toISOString(),
+    from: now.toISOString(),
+    to: new Date(now.getTime() + YEARLY_END_FIRST_DAYS * DAY_MS).toISOString(),
   }
 }

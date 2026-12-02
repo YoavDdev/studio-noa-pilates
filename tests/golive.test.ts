@@ -6,18 +6,21 @@ import type { AdminUser } from '@/components/admin/model'
 import { PRICES } from '@/config/site'
 import type { PayPalPlan } from '@/lib/paypal'
 
-const plan = (value: string, currency: string, unit: string, count = 1, extra: Partial<PayPalPlan> = {}): PayPalPlan => ({
+// `cycles`: 0 = renews until cancelled (monthly), 1 = a single cycle (yearly: one year, no renewal).
+const plan = (value: string, currency: string, unit: string, count = 1, extra: Partial<PayPalPlan> = {}, cycles = 0): PayPalPlan => ({
   id: 'P-TESTPLAN0001',
   status: 'ACTIVE',
-  billing_cycles: [{ tenure_type: 'REGULAR', frequency: { interval_unit: unit, interval_count: count }, pricing_scheme: { fixed_price: { value, currency_code: currency } } }],
+  billing_cycles: [
+    { tenure_type: 'REGULAR', total_cycles: cycles, frequency: { interval_unit: unit, interval_count: count }, pricing_scheme: { fixed_price: { value, currency_code: currency } } },
+  ],
   ...extra,
 })
 
 describe('go-live: does the PayPal plan match the site?', () => {
   it('accepts the exact price, ILS and interval', () => {
     expect(checkPlan(plan('99.00', 'ILS', 'MONTH'), 'monthly', 99).state).toBe('ok')
-    expect(checkPlan(plan('990', 'ILS', 'YEAR'), 'yearly', 990).state).toBe('ok')
-    expect(checkPlan(plan('990.00', 'ILS', 'MONTH', 12), 'yearly', 990).state).toBe('ok')
+    expect(checkPlan(plan('990', 'ILS', 'YEAR', 1, {}, 1), 'yearly', 990).state).toBe('ok')
+    expect(checkPlan(plan('990.00', 'ILS', 'MONTH', 12, {}, 1), 'yearly', 990).state).toBe('ok')
   })
 
   it('rejects a wrong price, currency or interval — and says which', () => {
@@ -25,6 +28,12 @@ describe('go-live: does the PayPal plan match the site?', () => {
     expect(checkPlan(plan('99.00', 'USD', 'MONTH'), 'monthly', 99)).toMatchObject({ state: 'fail', detail: expect.stringContaining('USD') })
     expect(checkPlan(plan('99.00', 'ILS', 'YEAR'), 'monthly', 99).state).toBe('fail')
     expect(checkPlan(plan('990.00', 'ILS', 'MONTH'), 'yearly', 990).state).toBe('fail')
+  })
+
+  it('the yearly plan must NOT renew, the monthly plan must', () => {
+    expect(checkPlan(plan('990', 'ILS', 'YEAR'), 'yearly', 990)).toMatchObject({ state: 'fail', detail: expect.stringContaining('total_cycles = 1') })
+    expect(checkPlan(plan('990', 'ILS', 'YEAR', 1, {}, 2), 'yearly', 990).state).toBe('fail')
+    expect(checkPlan(plan('99.00', 'ILS', 'MONTH', 1, {}, 12), 'monthly', 99)).toMatchObject({ state: 'fail', detail: expect.stringContaining('total_cycles = 0') })
   })
 
   it('rejects a missing, inactive or trial-carrying plan', () => {

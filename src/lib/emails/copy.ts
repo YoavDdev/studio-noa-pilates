@@ -36,7 +36,7 @@ export const TEMPLATE_LABEL: Record<EmailTemplate, string> = {
   trial_ended: 'הניסיון הסתיים',
   subscription_confirmed: 'אישור מנוי',
   payment_failed: 'תשלום נכשל',
-  yearly_renewal_reminder: 'תזכורת לפני חידוש שנתי',
+  yearly_renewal_reminder: 'המנוי השנתי מסתיים בקרוב',
   subscription_cancelled: 'המנוי בוטל',
   subscription_ended: 'המנוי הסתיים',
   manual_access_granted: 'גישה במתנה',
@@ -110,6 +110,16 @@ function senderLine(): string {
   return parts.join(' · ')
 }
 
+/** The other ways to send a cancellation notice; channels whose details are not known yet are left out. */
+function cancelWays(): string {
+  const ways: string[] = []
+  if (LEGAL.email) ways.push(`באימייל ${ltr(LEGAL.email)}`)
+  if (LEGAL.phone) ways.push(`בטלפון ${ltr(LEGAL.phone)}`)
+  if (LEGAL.address) ways.push(`בדואר רשום אל ${escapeHtml(LEGAL.address)}`)
+  ways.push('או ישירות בחשבון ה־PayPal שלך')
+  return `${ways.join(', ')}.`
+}
+
 /** The seller's details for a distance sale. Rows whose value is not known yet are simply left out. */
 function sellerRows(): [string, string][] {
   const rows: [string, string][] = [['העסק', escapeHtml(LEGAL.businessName ?? SITE.name)]]
@@ -163,8 +173,6 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
         // TODO(noa): confirm
         p('בסיום הניסיון הגישה לשיעורים נסגרת. לא יתבצע שום חיוב — לא השארת פרטי תשלום. אם תרצי להמשיך לתרגל, אפשר לפתוח מנוי בעמוד המסלולים.'),
         button('למסלולי המנוי', '/packages'),
-        rule,
-        note(`${priceLine()}. ביטול בכל עת.`),
       ],
     }
   },
@@ -179,8 +187,6 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
       // TODO(noa): confirm
       p('מחר מסתיימת תקופת הניסיון שלך, והגישה לשיעורים תיסגר. לא יתבצע שום חיוב. אם תרצי להמשיך בלי הפסקה, אפשר לפתוח מנוי בעמוד המסלולים.'),
       button('למסלולי המנוי', '/packages'),
-      rule,
-      note(`${priceLine()}. ביטול בכל עת.`),
     ],
   }),
 
@@ -195,8 +201,6 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
       p('תקופת הניסיון שלך הסתיימה והגישה לשיעורים נסגרה. לא חויבת בדבר, והחשבון שלך נשאר כמו שהוא. תודה שתרגלת איתי.'),
       p('אם תרצי לחזור לספרייה, אפשר לפתוח מנוי בכל רגע בעמוד המסלולים.'), // TODO(noa): confirm
       button('למסלולי המנוי', '/packages'),
-      rule,
-      note(`${priceLine()}. ביטול בכל עת.`),
     ],
   }),
 
@@ -212,13 +216,13 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
       ['השירות', 'גישה מלאה לספריית שיעורי הווידאו באתר'],
       ['מסלול', PLAN_NAME[plan]],
       ['מחיר', `${shekel(amount)} ${plan === 'yearly' ? 'לשנה' : 'לחודש'}${vat}`],
-      ['תקופת חיוב', plan === 'yearly' ? 'שנה, מתחדש אוטומטית עד לביטול' : 'חודש, מתחדש אוטומטית עד לביטול'],
+      ['תקופה', plan === 'yearly' ? 'שנה אחת, בתשלום אחד. המנוי אינו מתחדש אוטומטית' : 'חודש, מתחדש אוטומטית עד לביטול'],
     ]
-    if (next) rows.push(['החידוש הבא', escapeHtml(next)])
+    if (next) rows.push([plan === 'yearly' ? 'המנוי בתוקף עד' : 'החידוש הבא', escapeHtml(next)])
     rows.push(['אמצעי תשלום', 'PayPal'])
     return {
       subject: 'אישור הצטרפות — המנוי שלך פעיל', // TODO(noa): confirm
-      preheader: 'פרטי העסקה, מועד החידוש ואיך מבטלים.',
+      preheader: plan === 'yearly' ? 'פרטי העסקה, עד מתי המנוי בתוקף ואיך מבטלים.' : 'פרטי העסקה, מועד החידוש ואיך מבטלים.',
       eyebrow: 'אישור מנוי',
       title: 'המנוי שלך פעיל',
       blocks: [
@@ -229,12 +233,16 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
         rule,
         // TODO(noa): confirm — legal wording, to be reviewed together with /terms
         p(
-          `${strong('איך מבטלים?')} בכל רגע, ב${link('אזור האישי', `${SITE_URL}/profile`)} או ב${link('טופס הביטול', `${SITE_URL}/cancel`)}. אחרי ביטול לא יהיו חיובים נוספים, והגישה נשארת עד סוף התקופה ששולמה.`,
+          plan === 'yearly'
+            ? `${strong('בסוף השנה')} המנוי מסתיים מעצמו ולא יבוצע שום חיוב נוסף. אם תרצי להמשיך, תוכלי לפתוח מנוי חדש. ${strong('רוצה לסיים לפני כן?')} אפשר לבקש ביטול בכל רגע ב${link('טופס הביטול', `${SITE_URL}/cancel`)}, ולקבל החזר יחסי על התקופה שנותרה.`
+            : `${strong('איך מבטלים?')} בכל רגע, ב${link('אזור האישי', `${SITE_URL}/profile`)} או ב${link('טופס הביטול', `${SITE_URL}/cancel`)}. אחרי ביטול לא יהיו חיובים נוספים, והגישה נשארת עד סוף התקופה ששולמה.`,
         ),
         // TODO(noa): confirm — legal wording
         p(
           `${strong('זכות ביטול בתוך 14 יום:')} לפי חוק הגנת הצרכן אפשר לבטל את העסקה בתוך 14 ימים מהיום שבו קיבלת את המייל הזה, ולקבל החזר בהתאם לתנאים שב${link('תקנון', `${SITE_URL}/terms`)}.`,
         ),
+        // Ways to cancel and what the notice should say (Consumer Protection Law s.14I(d)), next to the seller details.
+        p(`${strong('דרכים נוספות לביטול:')} ${cancelWays()} בהודעת ביטול מציינים שם מלא ואת כתובת האימייל של החשבון.`),
         { type: 'facts', rows: sellerRows() },
       ],
     }
@@ -259,26 +267,25 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
     ],
   }),
 
+  // The yearly plan does not renew. This is the notice that its term is about to end (and that nothing
+  // will be charged) — informational, like the trial notices.
   yearly_renewal_reminder: (d) => {
-    const next = formatHebrewDate(d.nextBillingDate)
-    const amount = typeof d.amount === 'number' && d.amount > 0 ? d.amount : PRICES.yearly
+    const ends = formatHebrewDate(d.nextBillingDate)
     return {
-      subject: 'המנוי השנתי שלך מתחדש בקרוב', // TODO(noa): confirm
-      preheader: next ? `החידוש יתבצע ב־${next}.` : 'תזכורת לפני החידוש השנתי.',
+      subject: 'המנוי השנתי שלך מסתיים בקרוב', // TODO(noa): confirm
+      preheader: ends ? `המנוי בתוקף עד ${ends}. לא יבוצע חיוב נוסף.` : 'המנוי השנתי מתקרב לסיום. לא יבוצע חיוב נוסף.',
       eyebrow: 'מנוי שנתי',
-      title: 'תזכורת לפני החידוש', // TODO(noa): confirm
+      title: 'השנה שלך מתקרבת לסיום', // TODO(noa): confirm
       blocks: [
         p(greeting(d.name)),
         // TODO(noa): confirm
         p(
-          next
-            ? `המנוי השנתי שלך יתחדש אוטומטית ב־${strong(next)}, ויחויב דרך PayPal בסך ${shekel(amount)} לשנה נוספת.`
-            : `המנוי השנתי שלך יתחדש אוטומטית בקרוב, ויחויב דרך PayPal בסך ${shekel(amount)} לשנה נוספת.`,
+          ends
+            ? `המנוי השנתי שלך בתוקף עד ${strong(ends)}. עד אז הגישה שלך לכל השיעורים נשארת פתוחה כרגיל.`
+            : 'המנוי השנתי שלך מסתיים בקרוב. עד אז הגישה שלך לכל השיעורים נשארת פתוחה כרגיל.',
         ),
-        p('אם את רוצה להמשיך — אין צורך לעשות דבר. אם את מעדיפה לא לחדש, אפשר לבטל עד מועד החידוש ולא יתבצע חיוב.'), // TODO(noa): confirm
-        button('ניהול המנוי', '/profile'),
-        rule,
-        note(`אפשר לבטל גם ב${link('טופס הביטול', `${SITE_URL}/cancel`)}. הגישה נשארת עד סוף התקופה ששולמה.`),
+        p(`${strong('המנוי אינו מתחדש אוטומטית, ולא יבוצע שום חיוב.')} בסיום השנה הגישה לשיעורים נסגרת, והחשבון שלך נשאר. אם תרצי להמשיך לתרגל, אפשר לפתוח מנוי חדש בעמוד המסלולים מהיום שבו המנוי מסתיים.`), // TODO(noa): confirm
+        button('למסלולי המנוי', '/packages'),
       ],
     }
   },
@@ -312,8 +319,6 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
       p('התקופה ששולמה במנוי שלך הסתיימה, והגישה לשיעורים נסגרה. לא יבוצעו חיובים נוספים.'),
       p('אם תרצי לחזור — אשמח לראות אותך שוב. מנוי חדש נפתח בכמה לחיצות.'), // TODO(noa): confirm
       button('חידוש המנוי', '/packages'),
-      rule,
-      note(`${priceLine()}. ביטול בכל עת.`),
     ],
   }),
 

@@ -233,7 +233,11 @@ export function Plans({ userId, access, checkout }: { userId: string | null; acc
                           })
                         }
                       />
-                      <p className="acct-paypal-note">תשלום מאובטח ב-PayPal · חידוש אוטומטי · ביטול בכל עת</p>
+                      <p className="acct-paypal-note">
+                        {key === 'yearly'
+                          ? 'תשלום מאובטח ב-PayPal · תשלום אחד · בלי חידוש אוטומטי'
+                          : 'תשלום מאובטח ב-PayPal · חידוש אוטומטי · ביטול בכל עת'}
+                      </p>
                     </div>
                   )}
                 </>

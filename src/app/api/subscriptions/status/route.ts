@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, isAdminClientConfigured } from '@/lib/supabase/admin'
 import { resolveAccess, type AccessProfile } from '@/lib/access'
-import { getSubscription, isPayPalApiConfigured, planKeyFromPlanId, syncProfileWithSubscription, type PlanKey } from '@/lib/paypal'
+import { effectiveSubscription, getSubscription, isPayPalApiConfigured, planKeyFromPlanId, syncProfileWithSubscription, type PlanKey } from '@/lib/paypal'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,10 +39,12 @@ export async function GET() {
       if (sub && (!sub.custom_id || sub.custom_id === user.id)) {
         live = true
         plan = planKeyFromPlanId(sub.plan_id)
-        if (sub.status === 'ACTIVE' || sub.status === 'APPROVED') {
-          nextBillingTime = sub.billing_info?.next_billing_time ?? null
+        // A fixed-term yearly subscription is judged by its term, not by PayPal's label for it.
+        const seen = effectiveSubscription(sub)
+        if (seen.status === 'ACTIVE' || seen.status === 'APPROVED') {
+          nextBillingTime = seen.billing_info?.next_billing_time ?? null
         }
-        if (sub.status !== profile?.paypal_status && isAdminClientConfigured()) {
+        if (seen.status !== profile?.paypal_status && isAdminClientConfigured()) {
           const synced = await syncProfileWithSubscription(sub, { userId: user.id })
           if (synced.ok) {
             const { data: fresh } = await createAdminClient()

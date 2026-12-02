@@ -3,7 +3,7 @@
  *
  *   a. trial e-mails        "ends in 5 days" / "ends tomorrow" / "ended", by date window
  *                           (src/lib/billing/reminders.ts), each sent once (dedupe key)
- *   a2. yearly reminder    14 days before a yearly subscription renews (promised in the terms), once per renewal
+ *   a2. yearly notices     the yearly plan does not renew: she is told a month and a week before it ends
  *   b. reconciliation       every profile bound to a PayPal subscription that PayPal may still
  *                           change is compared with PayPal and re-synced when it differs —
  *                           a missed webhook heals within a day. Oldest check first, bounded batch.
@@ -20,12 +20,19 @@ import {
   trialReminderDedupeKey,
   trialReminderKind,
   trialReminderQueryWindow,
-  yearlyRenewalDedupeKey,
-  yearlyRenewalQueryWindow,
-  yearlyRenewalReminderDue,
+  yearlyEndDedupeKey,
+  yearlyEndQueryWindow,
+  yearlyEndReminderStage,
 } from '@/lib/billing/reminders'
 import { sendEmail } from '@/lib/email'
-import { getSubscription, isPayPalApiConfigured, isValidSubscriptionId, syncProfileWithSubscription } from '@/lib/paypal'
+import {
+  effectiveSubscription,
+  getSubscription,
+  isPayPalApiConfigured,
+  isValidSubscriptionId,
+  periodEnd,
+  syncProfileWithSubscription,
+} from '@/lib/paypal'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export const SWEEP_BATCH = 60
@@ -108,7 +115,7 @@ async function trialEmails(admin: Admin, now: Date): Promise<DailySummary['trial
 
 async function yearlyReminders(admin: Admin, now: Date): Promise<DailySummary['yearlyReminders']> {
   const out = { ok: true, checked: 0, sent: 0, duplicate: 0, failed: 0 } as DailySummary['yearlyReminders']
-  const window = yearlyRenewalQueryWindow(now)
+  const window = yearlyEndQueryWindow(now)
   const { data, error } = await admin
     .from('profiles')
     .select('*')
@@ -124,12 +131,13 @@ async function yearlyReminders(admin: Admin, now: Date): Promise<DailySummary['y
     out.checked++
     const subscriptionId = row.paypal_subscription_id
     if (!row.email || !subscriptionId || !row.current_period_end) continue
-    if (!yearlyRenewalReminderDue(row.current_period_end, now)) continue
+    const stage = yearlyEndReminderStage(row.current_period_end, now)
+    if (!stage) continue
     const result = await sendEmail({
       template: 'yearly_renewal_reminder',
       to: row.email,
       userId: row.id,
-      dedupeKey: yearlyRenewalDedupeKey(subscriptionId, row.current_period_end),
+      dedupeKey: yearlyEndDedupeKey(subscriptionId, row.current_period_end, stage),
       dedupe: 'strict',
       data: { name: row.full_name, nextBillingDate: row.current_period_end },
     })
@@ -177,12 +185,14 @@ async function sweep(admin: Admin): Promise<DailySummary['sweep']> {
         await admin.from('profiles').update({ paypal_last_sync_at: new Date().toISOString() }).eq('id', row.id)
         continue
       }
-      const live = sub.status === 'ACTIVE' || sub.status === 'APPROVED'
+      // Compare what the site would store, so a fixed-term yearly subscription is not "different" every day.
+      const seen = effectiveSubscription(sub)
+      const live = seen.status === 'ACTIVE' || seen.status === 'APPROVED'
       const failing = (sub.billing_info?.failed_payments_count ?? 0) > 0
       const differs =
-        sub.status !== row.paypal_status ||
+        seen.status !== row.paypal_status ||
         (row.paypal_plan_id !== undefined && (sub.plan_id ?? null) !== (row.paypal_plan_id ?? null)) ||
-        (live && row.current_period_end !== undefined && !sameInstant(sub.billing_info?.next_billing_time, row.current_period_end)) ||
+        (live && row.current_period_end !== undefined && !sameInstant(periodEnd(seen), row.current_period_end)) ||
         (live && row.payment_failed_at !== undefined && failing !== !!row.payment_failed_at)
       if (differs) {
         const result = await syncProfileWithSubscription(sub)

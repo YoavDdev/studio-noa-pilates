@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BRAND, CONTACT, SITE } from '@/config/site'
+import { BRAND, CONTACT, LEGAL, SITE } from '@/config/site'
 import { FooterAccountLinks } from './FooterAccountLinks'
 import { Brand } from './icons'
 
@@ -33,6 +33,8 @@ export function SiteFooter() {
     CONTACT.whatsapp && { href: `https://wa.me/${CONTACT.whatsapp}`, label: 'וואטסאפ', ltr: false },
     CONTACT.instagram && { href: CONTACT.instagram, label: 'אינסטגרם', ltr: false },
   ].filter((c): c is { href: string; label: string; ltr: boolean } => !!c)
+
+  const cancelEmail = LEGAL.email ?? CONTACT.email
 
   return (
     <footer className="ng-footer">
@@ -75,6 +77,28 @@ export function SiteFooter() {
             </ul>
           )}
         </nav>
+      </div>
+      {/* The dedicated cancellation link with the ways to cancel next to it, on every page incl. the homepage
+          (Consumer Protection Law s.14I(b), (e)(2)). Details that are not known yet are left out. */}
+      <div className="ng-wrap ng-footer-cancel">
+        <p>
+          <Link href="/cancel">ביטול עסקה / ביטול מנוי</Link>
+          <span>
+            אפשר לבטל בכל עת: בטופס המקוון
+            {cancelEmail && (
+              <>
+                , באימייל <a href={`mailto:${cancelEmail}`} dir="ltr">{cancelEmail}</a>
+              </>
+            )}
+            {LEGAL.phone && (
+              <>
+                , בטלפון <a href={`tel:${LEGAL.phone.replace(/[^\d+]/g, '')}`} dir="ltr">{LEGAL.phone}</a>
+              </>
+            )}
+            {LEGAL.address && <>, או בדואר רשום אל {LEGAL.address}</>}. בהודעת הביטול מציינים שם מלא ואת כתובת האימייל של
+            החשבון.
+          </span>
+        </p>
       </div>
       <div className="ng-wrap ng-footer-base">
         <p>

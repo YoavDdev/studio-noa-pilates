@@ -18,7 +18,7 @@ vi.mock('resend', () => ({
   },
 }))
 
-import { CONTACT, PRICES } from '@/config/site'
+import { CONTACT } from '@/config/site'
 import { isCancelRequest, sendContactEmail, sendEmail, sendNewsletter } from '@/lib/email'
 import { CUSTOMER_TEMPLATES, EMAIL_COPY, adSubject } from '@/lib/emails/copy'
 import { renderEmail } from '@/lib/emails/layout'
@@ -164,11 +164,22 @@ describe('legal requirements in the copy', () => {
     for (const template of CUSTOMER_TEMPLATES) expect(EMAIL_COPY[template]({}).subject).not.toContain('פרסומת')
   })
 
-  it('the yearly renewal reminder states the date, the amount and that she can cancel before it', () => {
+  it('the yearly end notice states the end date and that nothing renews or is charged', () => {
     const html = renderEmail(EMAIL_COPY.yearly_renewal_reminder({ nextBillingDate: '2027-12-02T10:00:00.000Z' }))
     expect(html).toContain('2 בדצמבר 2027')
-    expect(html).toContain(`₪${PRICES.yearly}`)
-    expect(html).toContain('לבטל')
+    expect(html).toContain('אינו מתחדש אוטומטית')
+    expect(html).toContain('לא יבוצע שום חיוב')
+    expect(html).not.toContain('₪')
+  })
+
+  it('the yearly confirmation says one year, no automatic renewal; the monthly one says it renews', () => {
+    const yearly = renderEmail(EMAIL_COPY.subscription_confirmed({ plan: 'yearly', nextBillingDate: '2027-12-02T10:00:00.000Z' }))
+    expect(yearly).toContain('אינו מתחדש אוטומטית')
+    expect(yearly).toContain('המנוי בתוקף עד')
+    expect(yearly).not.toContain('מתחדש אוטומטית עד לביטול')
+    const monthly = renderEmail(EMAIL_COPY.subscription_confirmed({ plan: 'monthly', nextBillingDate: '2027-01-02T10:00:00.000Z' }))
+    expect(monthly).toContain('מתחדש אוטומטית עד לביטול')
+    expect(monthly).toContain('החידוש הבא')
   })
 })
 

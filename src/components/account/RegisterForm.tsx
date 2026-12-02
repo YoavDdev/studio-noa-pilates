@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
-import { GoogleConsentNote, LEGAL_DOCS } from '@/components/legal/ConsentLinks'
+import { DocLink, GoogleConsentNote, LEGAL_DOCS } from '@/components/legal/ConsentLinks'
 import { Button, ButtonLink, CheckIcon, Field } from '@/components/site'
 import { LEGAL_VERSION } from '@/config/site'
 import { useAuth } from '@/contexts/AuthContext'
@@ -201,6 +201,12 @@ export function RegisterForm({ next }: { next: string | null }) {
             </label>
           </div>
         </fieldset>
+        {/* Notice at collection (Privacy Protection Law s.11): voluntary, purpose, who receives it, her rights. */}
+        <p className="acct-small">
+          אין חובה חוקית למסור את הפרטים, אבל בלי שם וכתובת אימייל אי אפשר לפתוח חשבון. הם ישמשו לניהול החשבון והמנוי
+          ולשליחת הודעות שירות, ויישמרו אצל ספקי השירות של האתר, גם מחוץ לישראל. זכותך לעיין במידע ולבקש לתקן אותו —
+          הפירוט ב<DocLink href="/privacy">מדיניות הפרטיות</DocLink>.
+        </p>
         <Button type="submit" block arrow disabled={busy !== null} aria-busy={busy === 'password' || undefined}>
           {busy === 'password' ? 'פותחת לך חשבון…' : 'הרשמה'}
         </Button>

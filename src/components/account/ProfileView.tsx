@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import toast from 'react-hot-toast'
@@ -139,7 +140,10 @@ export function ProfileView({
 
   const planLabel = billing?.plan ? PLAN_LABEL[billing.plan] : 'מנוי'
   const pending = <span className="acct-skeleton" aria-label="טוען" />
-  const canCancel = hasPayPalSubscription && cancelAvailable && (access.kind === 'active' || access.kind === 'suspended')
+  // The yearly plan is one year with no renewal: there is no future charge to stop, so no cancel button.
+  // (Ending it early with a pro-rata refund goes through /cancel.)
+  const fixedTerm = access.kind === 'active' && access.plan === 'yearly'
+  const canCancel = hasPayPalSubscription && cancelAvailable && !fixedTerm && (access.kind === 'active' || access.kind === 'suspended')
   const nextBilling = formatHebrewDate(billing?.nextBillingTime)
 
   let title: string
@@ -158,7 +162,12 @@ export function ProfileView({
       chip = { tone: 'gold', text: 'פעיל' }
       if (hasPayPalSubscription) {
         rows.push({ label: 'מחיר', value: billingLoading ? pending : billing?.plan ? <Price plan={billing.plan} /> : '—' })
-        rows.push({ label: 'החיוב הבא', value: billingLoading ? pending : (nextBilling ?? '—') })
+        if (fixedTerm) {
+          rows.push({ label: 'בתוקף עד', value: formatHebrewDate(access.endsAt) ?? '—' })
+          blurb = 'מנוי לשנה אחת. הוא אינו מתחדש אוטומטית, ולא יבוצעו חיובים נוספים.'
+        } else {
+          rows.push({ label: 'החיוב הבא', value: billingLoading ? pending : (nextBilling ?? '—') })
+        }
       } else {
         blurb = 'המנוי שלך הופעל ישירות על ידי הסטודיו.'
       }
@@ -283,7 +292,12 @@ export function ProfileView({
                 ביטול המנוי
               </Button>
             )}
-            {access.kind === 'active' && hasPayPalSubscription && !cancelAvailable && (
+            {fixedTerm && (
+              <p className="acct-small">
+                רוצה לסיים את המנוי לפני הזמן? אפשר לבקש ביטול והחזר יחסי ב<Link href="/cancel" className="acct-link">עמוד ביטול המנוי</Link>.
+              </p>
+            )}
+            {access.kind === 'active' && hasPayPalSubscription && !cancelAvailable && !fixedTerm && (
               <p className="acct-small">ביטול מקוון אינו זמין כרגע — אפשר לבטל ישירות בחשבון ה-PayPal שלך.</p>
             )}
           </div>

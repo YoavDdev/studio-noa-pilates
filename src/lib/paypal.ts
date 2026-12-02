@@ -175,6 +175,8 @@ export interface PayPalPlan {
   name?: string
   billing_cycles?: {
     tenure_type?: string
+    /** 0 = repeats until cancelled; 1 = a single cycle (the yearly plan: one year, no renewal). */
+    total_cycles?: number
     frequency?: { interval_unit?: string; interval_count?: number }
     pricing_scheme?: { fixed_price?: { value?: string; currency_code?: string } }
   }[]
@@ -289,6 +291,41 @@ function lastPaymentPlusInterval(sub: PayPalSubscription): string | null {
 }
 
 /**
+ * The yearly plan is a FIXED TERM: one payment buys one year and nothing renews by itself
+ * (Consumer Protection Law s.13A — a clause that continues a fixed-term deal has no effect).
+ * Its PayPal plan has a single billing cycle, so PayPal reports no next billing time.
+ * End of that term: the payment (or, before it is recorded, the start) + one year. null for other plans.
+ */
+export function fixedTermEnd(sub: PayPalSubscription): string | null {
+  if (planKeyFromPlanId(sub.plan_id) !== 'yearly') return null
+  const from = validIso(sub.billing_info?.last_payment?.time) ?? validIso(sub.start_time)
+  if (!from) return null
+  const d = new Date(from)
+  d.setUTCFullYear(d.getUTCFullYear() + 1)
+  return d.toISOString()
+}
+
+/**
+ * A fixed-term subscription as the site sees it. PayPal may keep a one-cycle subscription ACTIVE
+ * for the whole year or mark it EXPIRED as soon as its only payment is taken; either way she has
+ * paid for the year. So: live until the term ends, EXPIRED after it — whatever PayPal calls it.
+ * Renewing subscriptions (and a yearly one PayPal still plans to bill) are returned untouched.
+ */
+export function effectiveSubscription(sub: PayPalSubscription, now: Date = new Date()): PayPalSubscription {
+  const end = fixedTermEnd(sub)
+  if (!end || validIso(sub.billing_info?.next_billing_time)) return sub
+  if (sub.status !== 'ACTIVE' && sub.status !== 'APPROVED' && sub.status !== 'EXPIRED') return sub
+  const open = Date.parse(end) > now.getTime()
+  const status = open ? (sub.status === 'APPROVED' ? 'APPROVED' : 'ACTIVE') : 'EXPIRED'
+  return status === sub.status ? sub : { ...sub, status }
+}
+
+/** End of the current paid period of a live subscription: the next charge, or the end of a fixed term. */
+export function periodEnd(sub: PayPalSubscription): string | null {
+  return validIso(sub.billing_info?.next_billing_time) ?? fixedTermEnd(sub)
+}
+
+/**
  * End of the period that has already been paid for.
  * Active subscriptions: PayPal's next billing time. Cancelled ones no longer
  * carry it, so fall back to last payment + one billing interval of our plan.
@@ -382,11 +419,13 @@ async function writeProfile(admin: AdminClient, id: string, patch: Patch, legacy
  *     SUSPENDED does
  */
 export async function syncProfileWithSubscription(
-  sub: PayPalSubscription,
+  raw: PayPalSubscription,
   opts: { userId?: string; accessUntil?: string | null } = {},
 ): Promise<SyncResult> {
-  if (!isValidSubscriptionId(sub.id)) return { ok: false, reason: 'no_user' }
-  if (sub.status === 'APPROVAL_PENDING') return { ok: false, reason: 'pending' }
+  if (!isValidSubscriptionId(raw.id)) return { ok: false, reason: 'no_user' }
+  if (raw.status === 'APPROVAL_PENDING') return { ok: false, reason: 'pending' }
+  // The yearly plan is a fixed term: live until the year ends, whatever PayPal calls it meanwhile.
+  const sub = effectiveSubscription(raw)
 
   const admin = createAdminClient()
 
@@ -440,7 +479,7 @@ export async function syncProfileWithSubscription(
     grantsAccess = true
     patch.cancellation_date = null
     patch.paypal_cancellation_date = null
-    patch.current_period_end = validIso(sub.billing_info?.next_billing_time)
+    patch.current_period_end = periodEnd(sub)
     if (!sameSub || !profile.subscription_start_date) {
       patch.subscription_start_date = validIso(sub.start_time) ?? nowIso
     }

@@ -225,6 +225,42 @@ describe('syncProfileWithSubscription — one case per PayPal status', () => {
   })
 })
 
+describe('syncProfileWithSubscription — the yearly plan is one year with no renewal', () => {
+  // One billing cycle at PayPal: no next billing time. PayPal may keep it ACTIVE or call it EXPIRED right away.
+  const yearlySub = (status: string, paidDaysAgo: number) =>
+    sub({ status, plan_id: YEARLY, start_time: daysAgo(paidDaysAgo), billing_info: { last_payment: { time: daysAgo(paidDaysAgo), amount: { value: '690.00', currency_code: 'ILS' } } } })
+
+  for (const status of ['ACTIVE', 'EXPIRED']) {
+    it(`just paid, PayPal says ${status}: a year of access, ending a year after the payment`, async () => {
+      db.seed('profiles', [profile()])
+      const paid = yearlySub(status, 1)
+      const result = await syncProfileWithSubscription(paid)
+      expect(result).toMatchObject({ ok: true, transition: 'activated', status: 'ACTIVE', plan: 'yearly' })
+      expect(row()).toMatchObject({ user_type: 'subscription', subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'yearly' })
+      const end = Date.parse(row().current_period_end as string)
+      expect(end).toBeGreaterThan(Date.now() + 362 * DAY)
+      expect(end).toBeLessThan(Date.now() + 366 * DAY)
+      expect(resolveAccess(row())).toMatchObject({ kind: 'active', hasAccess: true, plan: 'yearly', renewsAt: null, endsAt: row().current_period_end })
+      expect(templates()).toEqual(['subscription_confirmed'])
+
+      // the daily check sees the same thing again: nothing changes, nobody is e-mailed
+      email.sendEmail.mockClear()
+      await syncProfileWithSubscription(paid)
+      expect(email.sendEmail).not.toHaveBeenCalled()
+      expect(Date.parse(row().current_period_end as string)).toBe(end)
+    })
+
+    it(`the year is over, PayPal says ${status}: access closes and the "ended" mail goes out`, async () => {
+      db.seed('profiles', [profile({ user_type: 'subscription', subscription_id: SUB, paypal_subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'yearly', current_period_end: daysAgo(1) })])
+      const result = await syncProfileWithSubscription(yearlySub(status, 367))
+      expect(result).toMatchObject({ ok: true, transition: 'ended', status: 'EXPIRED' })
+      expect(row()).toMatchObject({ paypal_status: 'EXPIRED', user_type: 'free', subscription_id: null })
+      expect(resolveAccess(row())).toEqual({ kind: 'ended', hasAccess: false })
+      expect(templates()).toEqual(['subscription_ended'])
+    })
+  }
+})
+
 describe('syncProfileWithSubscription — rows PayPal may never downgrade', () => {
   for (const status of ['CANCELLED', 'SUSPENDED', 'EXPIRED']) {
     it(`Manual access survives ${status}`, async () => {

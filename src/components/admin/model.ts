@@ -187,6 +187,7 @@ export function statusDetail(u: AdminUser, now: number): string {
       const parts = [plan ? `מנוי ${PLAN_LABEL[plan]}` : 'מנוי']
       if (access.paymentFailed) parts.push('PayPal מנסה לחייב שוב')
       else if (access.renewsAt) parts.push(`חיוב הבא ${formatDate(access.renewsAt)}`)
+      else if (access.endsAt) parts.push(`עד ${formatDate(access.endsAt)}, בלי חידוש`)
       return parts.join(' · ')
     }
     case 'cancelled':
@@ -229,7 +230,9 @@ export function statusExplanation(u: AdminUser, now: number): { hasAccess: boole
       }
       return {
         hasAccess: true,
-        text: `יש לה גישה מלאה כי יש לה ${planText} פעיל ב־PayPal שמתחדש אוטומטית${access.renewsAt ? `. החיוב הבא: ${formatDate(access.renewsAt)}` : ''}.`,
+        text: access.endsAt
+          ? `יש לה גישה מלאה כי שילמה ב־PayPal על ${planText} לשנה אחת. הוא בתוקף עד ${formatDate(access.endsAt)} ואינו מתחדש אוטומטית.`
+          : `יש לה גישה מלאה כי יש לה ${planText} פעיל ב־PayPal שמתחדש אוטומטית${access.renewsAt ? `. החיוב הבא: ${formatDate(access.renewsAt)}` : ''}.`,
       }
     case 'cancelled':
       return {

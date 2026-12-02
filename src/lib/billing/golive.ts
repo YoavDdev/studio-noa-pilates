@@ -65,8 +65,17 @@ export function checkPlan(plan: PayPalPlan | null, key: PlanKey, price: number):
   }
   const intervalOk = key === 'monthly' ? unit === 'MONTH' && count === 1 : (unit === 'YEAR' && count === 1) || (unit === 'MONTH' && count === 12)
   if (!intervalOk) problems.push(`מחזור החיוב הוא ${count} ${unit ?? '?'} ולא ${key === 'monthly' ? 'חודש אחד' : 'שנה אחת'}`)
+  // Monthly renews until cancelled; yearly is ONE year with no renewal (a single billing cycle).
+  const cycles = cycle.total_cycles ?? 0
+  if (key === 'monthly' && cycles !== 0) problems.push(`התוכנית מוגבלת ל־${cycles} חיובים — במנוי החודשי צריך חיוב מתחדש (total_cycles = 0)`)
+  if (key === 'yearly' && cycles !== 1) {
+    problems.push('התוכנית השנתית מתחדשת אוטומטית — באתר המנוי השנתי הוא לשנה אחת בלי חידוש, ולכן צריך מחזור חיוב אחד בלבד (total_cycles = 1)')
+  }
   if (problems.length) return { state: 'fail', detail: `${problems.join(' · ')}.` }
-  return { state: 'ok', detail: `₪${price} ${key === 'monthly' ? 'לחודש' : 'לשנה'}, ILS, מתחדש אוטומטית — תואם לאתר.` }
+  return {
+    state: 'ok',
+    detail: key === 'monthly' ? `₪${price} לחודש, ILS, מתחדש אוטומטית — תואם לאתר.` : `₪${price} לשנה אחת, ILS, בלי חידוש אוטומטי — תואם לאתר.`,
+  }
 }
 
 export async function buildGoLiveReport(schemaApplied: boolean | null): Promise<GoLiveReport> {

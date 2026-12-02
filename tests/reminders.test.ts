@@ -5,9 +5,9 @@ import {
   trialReminderDedupeKey,
   trialReminderKind,
   trialReminderQueryWindow,
-  yearlyRenewalDedupeKey,
-  yearlyRenewalQueryWindow,
-  yearlyRenewalReminderDue,
+  yearlyEndDedupeKey,
+  yearlyEndQueryWindow,
+  yearlyEndReminderStage,
 } from '@/lib/billing/reminders'
 
 const NOW = new Date('2026-12-02T05:00:00.000Z') // the cron hour
@@ -87,33 +87,35 @@ describe('trial reminder date windows', () => {
   })
 })
 
-describe('yearly renewal reminder window', () => {
-  const renewsIn = (ms: number) => new Date(NOW.getTime() + ms).toISOString()
+describe('yearly plan: end-of-term notices', () => {
+  const endsIn = (ms: number) => new Date(NOW.getTime() + ms).toISOString()
 
-  it('due from 14 days before the renewal, until 3 days before', () => {
-    expect(yearlyRenewalReminderDue(renewsIn(14 * DAY + HOUR), NOW)).toBe(false)
-    expect(yearlyRenewalReminderDue(renewsIn(14 * DAY), NOW)).toBe(true)
-    expect(yearlyRenewalReminderDue(renewsIn(9 * DAY), NOW)).toBe(true)
-    expect(yearlyRenewalReminderDue(renewsIn(3 * DAY + HOUR), NOW)).toBe(true)
-    expect(yearlyRenewalReminderDue(renewsIn(3 * DAY), NOW)).toBe(false)
-    expect(yearlyRenewalReminderDue(renewsIn(-DAY), NOW)).toBe(false)
-    expect(yearlyRenewalReminderDue(renewsIn(300 * DAY), NOW)).toBe(false)
-    expect(yearlyRenewalReminderDue(null, NOW)).toBe(false)
-    expect(yearlyRenewalReminderDue('nope', NOW)).toBe(false)
+  it('a month ahead, then again in the last week — never after the end', () => {
+    expect(yearlyEndReminderStage(endsIn(30 * DAY + HOUR), NOW)).toBe(null)
+    expect(yearlyEndReminderStage(endsIn(30 * DAY), NOW)).toBe('month')
+    expect(yearlyEndReminderStage(endsIn(7 * DAY + HOUR), NOW)).toBe('month')
+    expect(yearlyEndReminderStage(endsIn(7 * DAY), NOW)).toBe('week')
+    expect(yearlyEndReminderStage(endsIn(HOUR), NOW)).toBe('week')
+    expect(yearlyEndReminderStage(endsIn(0), NOW)).toBe(null)
+    expect(yearlyEndReminderStage(endsIn(-DAY), NOW)).toBe(null)
+    expect(yearlyEndReminderStage(endsIn(300 * DAY), NOW)).toBe(null)
+    expect(yearlyEndReminderStage(null, NOW)).toBe(null)
+    expect(yearlyEndReminderStage('nope', NOW)).toBe(null)
   })
 
-  it('one key per subscription per renewal date — next year gets a new one', () => {
-    const a = yearlyRenewalDedupeKey('I-ABC123DEF456', '2027-12-02T10:00:00.000Z')
-    expect(a).toBe('yearly_renewal:I-ABC123DEF456:2027-12-02')
-    expect(yearlyRenewalDedupeKey('I-ABC123DEF456', '2027-12-02T22:00:00.000Z')).toBe(a)
-    expect(yearlyRenewalDedupeKey('I-ABC123DEF456', '2028-12-02T10:00:00.000Z')).not.toBe(a)
+  it('one key per subscription, end date and stage', () => {
+    const a = yearlyEndDedupeKey('I-ABC123DEF456', '2027-12-02T10:00:00.000Z', 'month')
+    expect(a).toBe('yearly_end:I-ABC123DEF456:2027-12-02:month')
+    expect(yearlyEndDedupeKey('I-ABC123DEF456', '2027-12-02T22:00:00.000Z', 'month')).toBe(a)
+    expect(yearlyEndDedupeKey('I-ABC123DEF456', '2027-12-02T10:00:00.000Z', 'week')).not.toBe(a)
+    expect(yearlyEndDedupeKey('I-ABC123DEF456', '2028-12-02T10:00:00.000Z', 'month')).not.toBe(a)
   })
 
-  it('the query window is exactly the due window', () => {
-    const { from, to } = yearlyRenewalQueryWindow(NOW)
-    for (let hours = 0; hours <= 20 * 24; hours++) {
-      const end = renewsIn(hours * HOUR)
-      if (yearlyRenewalReminderDue(end, NOW)) expect(end >= from && end <= to).toBe(true)
+  it('the query window covers every due notice', () => {
+    const { from, to } = yearlyEndQueryWindow(NOW)
+    for (let hours = -24; hours <= 40 * 24; hours++) {
+      const end = endsIn(hours * HOUR)
+      if (yearlyEndReminderStage(end, NOW)) expect(end >= from && end <= to).toBe(true)
     }
   })
 })

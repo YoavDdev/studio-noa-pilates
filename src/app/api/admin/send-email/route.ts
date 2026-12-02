@@ -46,7 +46,7 @@ export async function POST(request: Request) {
         subject,
         body,
         plan: planOf(target),
-        nextBillingDate: access.kind === 'active' ? (access.renewsAt ?? null) : null,
+        nextBillingDate: access.kind === 'active' ? (access.renewsAt ?? access.endsAt ?? null) : null,
         accessUntil: access.kind === 'cancelled' ? access.until : null,
         trialEndsAt: trialEndDate(target.trial_start_date)?.toISOString() ?? null,
       },

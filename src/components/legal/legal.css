@@ -373,6 +373,10 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
 }
+.legal-disclosure-seller {
+  display: block;
+  margin-top: 0.5rem;
+}
 .legal-disclosure strong {
   font-weight: var(--weight-strong);
   color: var(--color-ink);

@@ -37,7 +37,7 @@ describe('resolveAccess — every customer state', () => {
 
   it('active monthly → access, plan and next charge exposed', () => {
     const access = at({ user_type: 'subscription', subscription_id: SUB, paypal_subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'monthly', current_period_end: inDays(12) })
-    expect(access).toEqual({ kind: 'active', hasAccess: true, manual: false, paymentFailed: false, plan: 'monthly', renewsAt: inDays(12) })
+    expect(access).toEqual({ kind: 'active', hasAccess: true, manual: false, paymentFailed: false, plan: 'monthly', renewsAt: inDays(12), endsAt: null })
     expect(state({ user_type: 'subscription', subscription_id: SUB, paypal_subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'monthly' })).toBe('paying')
   })
 
@@ -45,7 +45,16 @@ describe('resolveAccess — every customer state', () => {
     const access = at({ user_type: 'subscription', subscription_id: SUB, paypal_subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'yearly', current_period_end: inDays(300) })
     expect(access.kind).toBe('active')
     expect(access.kind === 'active' && access.plan).toBe('yearly')
+    // A fixed term: it ends on a date and nothing renews.
+    expect(access).toMatchObject({ renewsAt: null, endsAt: inDays(300) })
     expect(access.hasAccess).toBe(true)
+  })
+
+  it('yearly whose year is over → ended, even if the stored status still says ACTIVE', () => {
+    const yearly = (end: string) => at({ user_type: 'subscription', subscription_id: SUB, paypal_subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'yearly', current_period_end: end })
+    expect(yearly(inDays(-2))).toEqual({ kind: 'ended', hasAccess: false })
+    // a day of grace for clock differences
+    expect(yearly(new Date(NOW.getTime() - 3_600_000).toISOString()).hasAccess).toBe(true)
   })
 
   it('APPROVED (first charge pending) counts as active', () => {

@@ -915,6 +915,35 @@ body:has(.ng-header)::before {
   font-size: 0.8125rem;
   color: var(--color-on-dark-muted);
 }
+.ng-footer-cancel {
+  margin-top: clamp(1rem, 2vw, 2rem);
+  padding-block: 1.25rem 0;
+  border-top: 1px solid var(--color-line-dark);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--color-on-dark-muted);
+}
+.ng-footer-cancel p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  max-width: 62rem;
+}
+.ng-footer-cancel p > a {
+  color: var(--color-on-dark);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+}
+.ng-footer-cancel span a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ng-footer-cancel + .ng-footer-base {
+  margin-top: 1.25rem;
+}
 .ng-footer-base p[lang='en'] {
   letter-spacing: 0.14em;
   text-transform: uppercase;

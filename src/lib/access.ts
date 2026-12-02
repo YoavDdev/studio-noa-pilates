@@ -70,7 +70,10 @@ export type AccessState =
       manual?: boolean
       paymentFailed?: boolean
       plan?: 'monthly' | 'yearly' | null
+      /** Next automatic charge (monthly plan). null for the yearly plan, which does not renew. */
       renewsAt?: string | null
+      /** End of the yearly plan's fixed term — nothing is charged after it. */
+      endsAt?: string | null
     }
   /** Cancelled, but the period already paid for has not ended yet. */
   | { kind: 'cancelled'; hasAccess: true; until: string }
@@ -154,14 +157,22 @@ export function resolveAccess(profile: AccessProfile | null | undefined, now: Da
     (subscriberType && (!status || !INACTIVE_STATUSES.has(status)))
   ) {
     const live = !!status && ACTIVE_STATUSES.has(status)
+    const plan = live && (profile.plan === 'monthly' || profile.plan === 'yearly') ? profile.plan : null
+    const periodEnd = live ? validIso(profile.current_period_end) : null
+    // The yearly plan is a fixed term that never renews: once the year is over there is no access,
+    // even if the daily job has not caught up yet (a day of grace for clock differences).
+    if (plan === 'yearly' && periodEnd && Date.parse(periodEnd) + DAY_MS < now.getTime()) {
+      return { kind: 'ended', hasAccess: false }
+    }
     return {
       kind: 'active',
       hasAccess: true,
       // No live PayPal subscription behind it → access given by hand (legacy rows without the marker).
       manual: !live,
       paymentFailed: live && !!profile.payment_failed_at,
-      plan: live && (profile.plan === 'monthly' || profile.plan === 'yearly') ? profile.plan : null,
-      renewsAt: live ? validIso(profile.current_period_end) : null,
+      plan,
+      renewsAt: plan === 'yearly' ? null : periodEnd,
+      endsAt: plan === 'yearly' ? periodEnd : null,
     }
   }
 
