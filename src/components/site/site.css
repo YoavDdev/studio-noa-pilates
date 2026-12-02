@@ -1633,3 +1633,35 @@ button.ng-card {
 .home-hero-photo .ng-ph-clip {
   border-radius: 999px 999px var(--radius-soft) var(--radius-soft);
 }
+
+/* Homepage hero: no stick crossing the top of the page — the arch carries it */
+.home-hero-stick {
+  display: none;
+}
+
+/* "Everywhere" screens: soft frames instead of drawn devices — a big screen and a phone,
+   both as warm rounded cards. The picture follows the frame's inner corner. */
+.home-device {
+  --dev-pad: clamp(0.4rem, 0.8vw, 0.7rem);
+  --dev-r: 1.5rem;
+  padding: var(--dev-pad);
+  border: 0;
+  border-radius: var(--dev-r);
+  background: var(--color-chalk);
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 40px 70px -45px rgb(54 39 42 / 0.45);
+}
+.home-device--phone {
+  --dev-pad: clamp(0.3rem, 0.5vw, 0.45rem);
+  --dev-r: clamp(1rem, 1.8vw, 1.75rem);
+  background: var(--color-chalk);
+}
+.home-device-bar {
+  display: none;
+}
+.home-device .ng-ph,
+.home-device .ng-ph-clip {
+  border-radius: calc(var(--dev-r) - var(--dev-pad));
+  box-shadow: none;
+}
