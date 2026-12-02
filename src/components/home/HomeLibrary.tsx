@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { motion, useMotionValueEvent, useScroll } from 'motion/react'
-import { useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { ButtonLink, Chip, Placeholder, SectionHead, useEnhanced, type PlaceholderTone } from '@/components/site'
 import { LIBRARY } from '@/content/home'
 
@@ -63,6 +63,22 @@ export function HomeLibrary({ folders }: { folders: HomeFolder[] | null }) {
     setActive((prev) => (prev === i ? prev : i))
   })
 
+  /**
+   * Pinned stage only: the first click on a folder name brings its picture on stage
+   * (scrolls the pinned section to that folder); a click on the folder already on stage enters it.
+   * In the rail (mobile / no motion) and with modifier keys the link behaves as a normal link.
+   */
+  const showFirst = (e: MouseEvent<HTMLAnchorElement>, i: number) => {
+    const section = ref.current
+    if (!section || i === active || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    const pinned = getComputedStyle(section.querySelector('.home-lib-pin') as Element).position === 'sticky'
+    if (!pinned) return
+    e.preventDefault()
+    const top = section.getBoundingClientRect().top + window.scrollY
+    const range = section.offsetHeight - window.innerHeight
+    window.scrollTo({ top: top + ((i + 0.5) / count) * range, behavior: 'smooth' })
+  }
+
   const frame = (f: HomeFolder, i: number) => (
     <Placeholder
       label={LIBRARY.photoLabel(f.name)}
@@ -115,11 +131,12 @@ export function HomeLibrary({ folders }: { folders: HomeFolder[] | null }) {
               <ol className="home-lib-list">
                 {list.map((f, i) => (
                   <li key={f.href} data-active={i === active || undefined}>
-                    <Link href={f.href} onFocus={() => setActive(i)}>
+                    <Link href={f.href} onClick={(e) => showFirst(e, i)}>
                       <span className="home-lib-num" dir="ltr">
                         {pad(i + 1)}
                       </span>
                       <span className="home-lib-name">{f.name}</span>
+                      <span className="home-lib-enter">{LIBRARY.enter}</span>
                     </Link>
                   </li>
                 ))}

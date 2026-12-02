@@ -1562,3 +1562,49 @@
   }
 }
 }
+
+/* Library stage: soft frame that matches the rounded picture, and the "enter" hint */
+@layer components {
+.home-lib-enter {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .home-lib-frames {
+    border-radius: var(--radius-soft);
+    outline: 0;
+    box-shadow: 0 40px 80px -50px rgb(0 0 0 / 0.6);
+  }
+  .home-lib-enter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    align-self: center;
+    margin-inline-start: 0.5rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--color-gold);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: var(--weight-label);
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    color: var(--color-gold);
+    opacity: 0;
+    transform: translateX(calc(var(--dir) * -0.5rem));
+    transition:
+      opacity 0.4s var(--ease-editorial),
+      transform 0.6s var(--ease-editorial);
+  }
+  .home-lib-enter::after {
+    content: '←';
+  }
+  [dir='ltr'] .home-lib-enter::after {
+    content: '→';
+  }
+  .home-lib-list li[data-active] .home-lib-enter {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.2s;
+  }
+}
+}

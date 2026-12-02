@@ -5,11 +5,39 @@ type IconProps = { className?: string; size?: number } & Omit<SVGProps<SVGSVGEle
 const base = { 'aria-hidden': true, focusable: false, fill: 'none', stroke: 'currentColor' } as const
 
 /** Logo mark: the breath (circle) crossed by the wooden stick (gold diagonal). */
-export function Mark({ className, size = 28, ...rest }: IconProps) {
+/**
+ * Noa's logo mark: the arch ("n") inside an open ring. Redrawn from her logo file as vectors,
+ * so it stays sharp at any size and takes the colour of the text around it.
+ */
+export function Mark({ className, size = 34, ...rest }: IconProps) {
   return (
-    <svg className={className} viewBox="0 0 32 32" width={size} height={size} {...base} {...rest}>
-      <circle cx="16" cy="16" r="9.5" strokeWidth="1" />
-      <line x1="4" y1="29" x2="28" y2="3" stroke="var(--color-gold)" strokeWidth="1.6" strokeLinecap="round" />
+    <svg className={className} viewBox="0 0 100 100" width={size} height={size} {...base} {...rest}>
+      <path d="M42.5 61V46.5a7.5 7.5 0 0 1 15 0V61" strokeWidth="6.5" strokeLinecap="butt" />
+      <path d="M50 7a43 43 0 0 1 0 86" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/**
+ * The full logo as a ring around something (the arched hero photo): the open ring draws itself,
+ * the name runs along the other side, and the whole ring sways slowly. Decorative.
+ * `words[0]` is set bold, the rest light — like the original lockup.
+ */
+export function LogoRing({ words, className }: { words: readonly string[]; className?: string }) {
+  return (
+    <svg className={`ng-logoring ${className ?? ''}`} viewBox="0 0 200 200" fill="none" aria-hidden="true">
+      <defs>
+        <path id="ng-logoring-text" d="M100 197a97 97 0 0 1 0 -194" />
+      </defs>
+      <g className="ng-logoring-spin">
+        <path className="ng-logoring-arc" d="M100 6a94 94 0 0 1 0 188" pathLength={1} stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" />
+        <text className="ng-logoring-words" fill="currentColor">
+          <textPath href="#ng-logoring-text" startOffset="96%" textAnchor="end">
+            <tspan className="ng-logoring-strong">{words[0]}</tspan>
+            {words.length > 1 ? ` ${words.slice(1).join(' ')}` : ''}
+          </textPath>
+        </text>
+      </g>
     </svg>
   )
 }

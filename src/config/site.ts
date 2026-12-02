@@ -17,11 +17,18 @@ export const SITE = {
  * Logo slot. TODO(noa): drop the logo files into public/img/brand/ and set the paths here,
  * e.g. logo: '/img/brand/logo.svg'. SVG (or a transparent PNG at least 400px wide), horizontal.
  * `logoOnDark` is the light version for the footer and dark sections; when null, `logo` is used there too.
- * While `logo` is null the header and footer show the drawn mark + the name in type.
+ * While `logo` is null the header and footer show her logo mark redrawn as vectors (Mark in
+ * src/components/site/icons.tsx) + the name in type.
  */
-export const BRAND: { logo: string | null; logoOnDark: string | null } = {
+export const BRAND: { logo: string | null; logoOnDark: string | null; ringWords: readonly string[] } = {
   logo: null,
   logoOnDark: null,
+  /**
+   * Words on the logo ring around the hero photo. Noa's logo file reads "Noa Pilates Studio";
+   * the site carries her own name, so the ring does too. To use the original wording:
+   * ['Noa', 'Pilates', 'Studio']. TODO(noa): confirm
+   */
+  ringWords: ['Noa', 'Guralnik', '·', 'Movement', '&', 'Breath'],
 }
 
 /**

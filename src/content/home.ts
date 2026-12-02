@@ -69,14 +69,14 @@ export const ABOUT = {
     portrait: {
       label: 'תמונת נועה — דיוקן',
       src: '/img/stills/about-portrait.jpg',
-      alt: 'נועה גורלניק עומדת על מזרן בסטודיו ונשענת על מקל עץ, לצד חלון עם וילון לבן',
-      position: '52% 30%',
+      alt: 'נועה גורלניק יושבת על הרצפה בבית ומחייכת למצלמה',
+      position: '50% 40%',
     },
     detail: {
       label: 'פרט — ידיים על המקל',
       src: '/img/stills/about-detail.jpg',
-      alt: 'נועה כורעת על מזרן ומושיטה יד קדימה, אור שמש על רצפת העץ',
-      position: '45% 40%',
+      alt: 'נועה יושבת על הספה בבית, באמצע תרגול מתיחות',
+      position: '50% 50%',
     },
   },
 }
@@ -90,8 +90,8 @@ export const METHOD = {
   photo: {
     label: 'נועה מדגימה — עבודה עם מקל',
     src: '/img/stills/method-release.jpg',
-    alt: 'נועה שוכבת על מזרן בסטודיו, ידיים פרושות לצדדים וברכיים כפופות, ברגע של שחרור',
-    position: '45% 70%',
+    alt: 'נועה בתנוחת איזון על מזרן בסטודיו, יד ורגל מושטות',
+    position: '50% 50%',
   },
   // TODO(noa): confirm — names and descriptions of all five pillars
   pillars: [
@@ -128,6 +128,8 @@ export const LIBRARY = {
   label: 'ספריית השיעורים',
   title: 'בחרי מה הגוף מבקש היום', // TODO(noa): confirm
   allLink: 'לכל השיעורים',
+  /** Hint next to the folder that is on stage: a second click enters it */
+  enter: 'לכניסה',
   /** "9 שיעורים" / "שיעור אחד" */
   lessons: (n: number) => (n === 1 ? 'שיעור אחד' : `${n} שיעורים`),
   /** Label on the designed placeholder until a folder gets a real image in the admin */
@@ -170,8 +172,8 @@ export const HOW = {
     phone: {
       label: 'צילום מסך — ספריית השיעורים בנייד',
       src: '/img/stills/how-phone.jpg',
-      alt: 'מתוך סדנה: נועה בתנועה על הדשא עם מקל עץ על הכתפיים',
-      position: '50% 30%',
+      alt: 'נועה עומדת בסלון עם מקל עץ, בשיעור פלייסטיק מהבית',
+      position: '50% 50%',
     },
   },
 }

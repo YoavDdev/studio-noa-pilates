@@ -17,6 +17,8 @@ import {
   SectionHead,
   SmoothScroll,
 } from '@/components/site'
+import { LogoRing } from '@/components/site/icons'
+import { BRAND } from '@/config/site'
 import {
   ABOUT,
   CONTACT_SECTION,
@@ -97,6 +99,7 @@ export default async function HomePage() {
 
         <div className="home-hero-photo">
           {/* the wipe (clip-path) lives on this wrapper, the scroll drift on the parent */}
+          <LogoRing words={BRAND.ringWords} className="home-hero-ring" />
           <div className="home-hero-photo-in">
             <Placeholder
               label={HERO.photo.label}

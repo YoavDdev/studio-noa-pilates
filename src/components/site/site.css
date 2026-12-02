@@ -1665,3 +1665,103 @@ button.ng-card {
   border-radius: calc(var(--dev-r) - var(--dev-pad));
   box-shadow: none;
 }
+
+/* ── Logo ring (LogoRing in icons.tsx) ───────────────────── */
+.ng-logoring {
+  overflow: visible;
+  pointer-events: none;
+}
+.ng-logoring-spin {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.ng-logoring-words {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-sans);
+  font-size: 7.4px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+}
+.ng-logoring-strong {
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ng-logoring-arc {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: ng-ring-draw 2.2s 0.4s var(--ease-editorial) forwards;
+  }
+  .ng-logoring-words {
+    opacity: 0;
+    animation: ng-ring-fade 1.4s 1.4s var(--ease-editorial) forwards;
+  }
+  .ng-logoring-spin {
+    animation: ng-ring-sway 16s 2.6s ease-in-out infinite alternate;
+  }
+  .ng-wordmark svg path:last-child {
+    transition: stroke-dashoffset 0.9s var(--ease-editorial);
+    stroke-dasharray: 136;
+  }
+  .ng-wordmark:hover svg path:last-child {
+    animation: ng-mark-redraw 1.1s var(--ease-editorial);
+  }
+}
+@keyframes ng-ring-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ng-ring-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ng-ring-sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes ng-mark-redraw {
+  from {
+    stroke-dashoffset: 136;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* The header mark no longer spins a quarter turn on hover — its ring redraws instead */
+.ng-wordmark:hover svg {
+  transform: none;
+}
+
+/* Hero: the ring sits around the arched photo — the photo is the logo's arch */
+.home-hero-photo {
+  position: relative;
+}
+.home-hero-ring {
+  position: absolute;
+  z-index: 0;
+  /* centred on the centre of the photo's arch (half the photo's width below its top),
+     so the ring is a halo concentric with the arch and slips behind the photo lower down */
+  top: 0;
+  left: 50%;
+  width: 126%;
+  aspect-ratio: 1;
+  margin-top: 50%;
+  translate: -50% -50%;
+  color: var(--color-ink);
+}
+.home-hero-photo-in {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 1023px) {
+  .home-hero-photo {
+    width: min(74%, 20rem);
+  }
+}
