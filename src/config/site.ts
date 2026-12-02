@@ -112,5 +112,5 @@ export const LEGAL: {
   email: 'guralnikn@gmail.com',
   accessibilityContactName: 'נועה גורלניק', // TODO(noa): confirm who answers accessibility requests
   accessibilityEmail: 'guralnikn@gmail.com',
-  pricesIncludeVat: null, // TODO(noa): true for עוסק מורשה, false/irrelevant for עוסק פטור
+  pricesIncludeVat: true, // confirmed by the owner 2026-12-02: ₪69 / ₪690 include VAT
 }

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdminClientConfigured } from '@/lib/supabase/admin'
 import { recordBillingEvent } from '@/lib/billing/events'
 import {
+  effectiveSubscription,
   getSubscription,
   isPayPalCheckoutConfigured,
   isValidSubscriptionId,
@@ -60,7 +61,10 @@ export async function POST(request: Request) {
     const plan = planKeyFromPlanId(sub.plan_id)
     if (!plan) return json({ error: 'unknown_plan', message: 'המסלול שנבחר אינו מוכר.' }, 400)
 
-    if (sub.status !== 'ACTIVE' && sub.status !== 'APPROVED') {
+    // The yearly plan is a single billing cycle: PayPal may report it EXPIRED the moment its only
+    // payment is taken. effectiveSubscription() reads that as live until the paid year is over.
+    const seenStatus = effectiveSubscription(sub).status
+    if (seenStatus !== 'ACTIVE' && seenStatus !== 'APPROVED') {
       return json({ error: 'not_active', message: 'התשלום עדיין לא אושר ב-PayPal. אם חויבת, המנוי יופעל אוטומטית בדקות הקרובות.' }, 409)
     }
 
@@ -89,7 +93,7 @@ export async function POST(request: Request) {
       userId: user.id,
       subscriptionId: sub.id,
       eventType: 'SITE.SUBSCRIPTION.ACTIVATED',
-      statusAfter: sub.status,
+      statusAfter: result.status,
       plan,
     })
 
