@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Button, CheckIcon, Field } from '@/components/site'
 import './legal.css'
 
@@ -14,6 +14,7 @@ import './legal.css'
 const SUBJECT = 'בקשת ביטול מנוי'
 
 export function CancelRequestForm() {
+  const trapRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [when, setWhen] = useState<'period_end' | 'now'>('period_end')
@@ -42,7 +43,7 @@ export function CancelRequestForm() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), message }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), message, website: trapRef.current?.value ?? '' }),
       })
       if (!res.ok) throw new Error()
       setSent(true)
@@ -68,6 +69,8 @@ export function CancelRequestForm() {
 
   return (
     <form className="legal-form" onSubmit={onSubmit}>
+      {/* Bots fill every field; people never see this one. The server drops a message that has it. */}
+      <input ref={trapRef} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
       <Field label="שם מלא" name="name" autoComplete="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       <Field
         label="כתובת האימייל שאיתה נרשמת"

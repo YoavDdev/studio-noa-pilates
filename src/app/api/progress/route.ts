@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
 import { findLesson, getLibrary } from '@/lib/folders'
 import { PROGRESS_COLUMNS, toLessonProgress } from '@/lib/progress'
+import { hasAccessToPremiumContent } from '@/lib/auth-helpers'
 import { createClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -76,6 +77,9 @@ export async function POST(request: NextRequest) {
     }
     const body = bodySchema.safeParse(raw)
     if (!body.success) return json({ error: 'Invalid body', issues: body.error.flatten().fieldErrors }, 400)
+
+    // Watching is for members; without this a locked account could probe which ids are lessons.
+    if (!(await hasAccessToPremiumContent().catch(() => false))) return json({ error: 'Forbidden' }, 403)
 
     const library = await getLibrary()
     if (!library) return json({ error: 'Library unavailable' }, 503)

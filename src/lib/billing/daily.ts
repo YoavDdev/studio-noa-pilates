@@ -68,6 +68,16 @@ function code(error: unknown): string {
   return typeof e?.name === 'string' ? e.name : 'unknown'
 }
 
+/** Did this account confirm its e-mail address (or sign in with Google, which is confirmed)? Unknown → no. */
+async function emailConfirmed(admin: Admin, userId: string): Promise<boolean> {
+  try {
+    const { data, error } = await admin.auth.admin.getUserById(userId)
+    return !error && !!data.user?.email_confirmed_at
+  } catch {
+    return false
+  }
+}
+
 async function trialEmails(admin: Admin, now: Date): Promise<DailySummary['trialEmails']> {
   const out = { ok: true, checked: 0, sent: 0, duplicate: 0, failed: 0, skippedSend: 0 } as DailySummary['trialEmails']
   const window = trialReminderQueryWindow(now)
@@ -89,6 +99,11 @@ async function trialEmails(admin: Admin, now: Date): Promise<DailySummary['trial
     if (access.kind !== 'trial' && access.kind !== 'trial_expired') continue
     const kind = trialReminderKind(row.trial_start_date, now)
     if (!kind) continue
+    // Never write to an address nobody proved is theirs (someone can sign up with another person's e-mail).
+    if (!(await emailConfirmed(admin, row.id))) {
+      out.skippedSend++
+      continue
+    }
     const result = await sendEmail({
       template: kind,
       to: row.email,

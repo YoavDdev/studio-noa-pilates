@@ -11,6 +11,7 @@
  * never from what a browser or a webhook body claims, so every write is
  * idempotent and independent of event order.
  */
+import { PRICES } from '@/config/site'
 import { MANUAL_SUBSCRIPTION_ID, accessUntilOf } from '@/lib/access'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyAdmin, sendEmail } from '@/lib/email'
@@ -28,6 +29,8 @@ export interface PayPalSubscription {
   custom_id?: string
   start_time?: string
   status_update_time?: string
+  /** PayPal: the subscription was created with plan attributes (price, cycles…) overridden. */
+  plan_overridden?: boolean
   subscriber?: { payer_id?: string }
   billing_info?: {
     next_billing_time?: string
@@ -326,6 +329,26 @@ export function periodEnd(sub: PayPalSubscription): string | null {
 }
 
 /**
+ * Why a live-looking subscription must NOT open the library yet — or null when it may.
+ * The subscription is created in the buyer's browser, so its status alone proves nothing: it can be
+ * approved without ever being charged (a start date in the future, an approval that is never
+ * captured) or carry its own price. Access needs a payment PayPal has actually recorded, on the
+ * plan's own terms; a FIRST activation on a known plan must also be at the price the site shows
+ * (renewals are not re-priced here, so a later price change never cuts off existing subscribers).
+ */
+export function paymentProblem(sub: PayPalSubscription, firstActivation: boolean): 'pending' | 'not_our_terms' | null {
+  if (sub.plan_overridden === true) return 'not_our_terms'
+  const payment = sub.billing_info?.last_payment
+  const amount = Number(payment?.amount?.value)
+  if (!validIso(payment?.time) || !Number.isFinite(amount) || amount <= 0) return 'pending'
+  const plan = planKeyFromPlanId(sub.plan_id)
+  if (firstActivation && plan) {
+    if (payment?.amount?.currency_code !== 'ILS' || amount < PRICES[plan] - 0.005) return 'not_our_terms'
+  }
+  return null
+}
+
+/**
  * End of the period that has already been paid for.
  * Active subscriptions: PayPal's next billing time. Cancelled ones no longer
  * carry it, so fall back to last payment + one billing interval of our plan.
@@ -373,7 +396,7 @@ export type SyncResult =
       /** This sync is the first to see an open payment failure. */
       paymentFailed: boolean
     }
-  | { ok: false; reason: 'no_user' | 'stale_subscription' | 'pending' }
+  | { ok: false; reason: 'no_user' | 'stale_subscription' | 'pending' | 'not_our_terms' }
 
 type Patch = Record<string, string | null>
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -446,6 +469,14 @@ export async function syncProfileWithSubscription(
 
   const isLive = sub.status === 'ACTIVE' || sub.status === 'APPROVED'
   const boundToOther = !!profile.paypal_subscription_id && profile.paypal_subscription_id !== sub.id
+
+  // "Live" at PayPal is not enough — it must be paid for, on our terms (see paymentProblem).
+  if (isLive) {
+    const wasLiveHere =
+      profile.paypal_subscription_id === sub.id && (profile.paypal_status === 'ACTIVE' || profile.paypal_status === 'APPROVED')
+    const problem = paymentProblem(sub, !wasLiveHere)
+    if (problem) return { ok: false, reason: problem }
+  }
 
   // An old subscription ending must not touch a profile that has since moved to a new one.
   if (boundToOther && !isLive) return { ok: false, reason: 'stale_subscription' }

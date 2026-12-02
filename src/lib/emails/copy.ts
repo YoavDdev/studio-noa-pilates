@@ -387,6 +387,8 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
     title: 'בקשת ביטול מנוי',
     blocks: [
       p(`${strong('יש לטפל בבקשה בתוך 3 ימי עסקים')} ולשלוח ללקוחה אישור בכתב.`),
+      // The form is open to anyone: the address below was typed in, not proven.
+      note('הבקשה נשלחה מהטופס הפתוח באתר, בלי כניסה לחשבון, כך שלא ידוע בוודאות מי שלחה אותה. לפני הביטול כדאי להשיב למייל הזה (התשובה מגיעה לכתובת שלמטה) ולוודא שהבקשה באמת שלה.'),
       {
         type: 'facts',
         rows: [

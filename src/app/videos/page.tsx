@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { ButtonLink, LockIcon, PageShell, Rail, Section, SectionHead } from '@/components/site'
 import { FolderBento } from '@/components/library/FolderBento'
 import { lessonsLabel } from '@/components/library/format'
-import { LibraryLessonCard, toCardLesson, type CardLesson } from '@/components/library/LibraryLessonCard'
+import { LibraryLessonCard, toCardLesson, toCards, type CardLesson } from '@/components/library/LibraryLessonCard'
 import { LibraryNotice } from '@/components/library/LibraryNotice'
 import { SearchForm } from '@/components/library/SearchForm'
 import { getViewer } from '@/components/library/viewer'
@@ -61,7 +61,8 @@ export default async function VideosPage() {
   const folders = library?.folders ?? []
   const lessonsById = library ? new Map<string, CardLesson>(allLessons(library).map((l) => [l.id, toCardLesson(l)])) : null
   const practice = summarisePractice(rows)
-  const resume = continueItems(rows, lessonsById)
+  // "Continue watching" links straight to lessons, so it is only built for a viewer with access.
+  const resume = locked ? [] : continueItems(rows, lessonsById)
   const railFolders = folders.filter((f) => f.lessons.length > 0)
 
   return (
@@ -184,10 +185,10 @@ export default async function VideosPage() {
                   href={folder.href}
                   hrefLabel="לכל השיעורים"
                 >
-                  {folder.lessons.slice(0, RAIL_SIZE).map((lesson, i) => (
+                  {toCards(folder.lessons.slice(0, RAIL_SIZE), locked).map((lesson, i) => (
                     <LibraryLessonCard
                       key={lesson.id}
-                      lesson={toCardLesson(lesson)}
+                      lesson={lesson}
                       progress={progress[lesson.id]}
                       locked={locked}
                       label={lesson.category}

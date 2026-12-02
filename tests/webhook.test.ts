@@ -199,7 +199,7 @@ describe('PayPal webhook — what gets recorded', () => {
 
   it('a failed payment is recorded and flags the profile without closing access', async () => {
     await deliver(activated)
-    paypal.subscription = activeSubscription({ billing_info: { next_billing_time: new Date(Date.now() + 2 * DAY).toISOString(), failed_payments_count: 1 } })
+    paypal.subscription = activeSubscription({ billing_info: { next_billing_time: new Date(Date.now() + 2 * DAY).toISOString(), failed_payments_count: 1, last_payment: { time: new Date(Date.now() - 31 * DAY).toISOString(), amount: { value: '99.00', currency_code: 'ILS' } } } })
     await deliver({ id: 'WH-FAILED-0001', event_type: 'BILLING.SUBSCRIPTION.PAYMENT.FAILED', resource: { id: SUB } })
     expect(ledger().map((e) => e.event_type)).toContain('BILLING.SUBSCRIPTION.PAYMENT.FAILED')
     expect(row().payment_failed_at).toBeTruthy()

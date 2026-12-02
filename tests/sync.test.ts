@@ -21,6 +21,8 @@ const OLD_SUB = 'I-OLD000OLD000'
 const MONTHLY = 'P-MONTHLY0001'
 const YEARLY = 'P-YEARLY00001'
 const DAY = 24 * 60 * 60 * 1000
+/** A payment PayPal has recorded — without one a subscription never opens the library. */
+const paid = (value = '99.00', agoDays = 1) => ({ time: new Date(Date.now() - agoDays * 86_400_000).toISOString(), amount: { value, currency_code: 'ILS' } })
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString()
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString()
 
@@ -77,7 +79,7 @@ describe('syncProfileWithSubscription — one case per PayPal status', () => {
 
   it('ACTIVE yearly: the plan comes from PayPal\'s plan id', async () => {
     db.seed('profiles', [profile()])
-    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY, billing_info: { next_billing_time: inDays(365) } }))
+    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY, billing_info: { next_billing_time: inDays(365), last_payment: paid('690.00') } }))
     expect(result).toMatchObject({ ok: true, plan: 'yearly' })
     expect(row().plan).toBe('yearly')
   })
@@ -103,7 +105,7 @@ describe('syncProfileWithSubscription — one case per PayPal status', () => {
     email.notifyAdmin.mockClear()
     const start = row().subscription_start_date
     const next = inDays(59)
-    const result = await syncProfileWithSubscription(sub({ billing_info: { next_billing_time: next, failed_payments_count: 0 } }))
+    const result = await syncProfileWithSubscription(sub({ billing_info: { next_billing_time: next, failed_payments_count: 0, last_payment: paid() } }))
     expect(result).toMatchObject({ ok: true, transition: 'none' })
     expect(row().current_period_end).toBe(next)
     expect(row().subscription_start_date).toBe(start)
@@ -184,7 +186,7 @@ describe('syncProfileWithSubscription — one case per PayPal status', () => {
 
   it('payment failed while still ACTIVE: access continues, flagged, one e-mail per streak; cleared when a charge succeeds', async () => {
     db.seed('profiles', [profile({ user_type: 'subscription', subscription_id: SUB, paypal_subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'monthly' })])
-    const failing = sub({ billing_info: { next_billing_time: inDays(2), failed_payments_count: 1 } })
+    const failing = sub({ billing_info: { next_billing_time: inDays(2), failed_payments_count: 1, last_payment: paid('99.00', 31) } })
 
     const first = await syncProfileWithSubscription(failing)
     expect(first).toMatchObject({ ok: true, transition: 'none', paymentFailed: true })
@@ -193,7 +195,7 @@ describe('syncProfileWithSubscription — one case per PayPal status', () => {
     const since = row().payment_failed_at
 
     email.sendEmail.mockClear()
-    const second = await syncProfileWithSubscription(sub({ billing_info: { next_billing_time: inDays(2), failed_payments_count: 2 } }))
+    const second = await syncProfileWithSubscription(sub({ billing_info: { next_billing_time: inDays(2), failed_payments_count: 2, last_payment: paid('99.00', 31) } }))
     expect(second).toMatchObject({ ok: true, paymentFailed: false })
     expect(row().payment_failed_at).toBe(since)
     expect(email.sendEmail).not.toHaveBeenCalled()
@@ -261,6 +263,43 @@ describe('syncProfileWithSubscription — the yearly plan is one year with no re
   }
 })
 
+describe('syncProfileWithSubscription — approval is not payment', () => {
+  // The subscription is created in the buyer's browser: its status alone must never open the library.
+  const trialRow = () => expect(row()).toMatchObject({ user_type: 'trial', paypal_subscription_id: null })
+
+  it('approved or active but never charged (future start date, approval never captured) → nothing changes', async () => {
+    for (const status of ['APPROVED', 'ACTIVE']) {
+      db.seed('profiles', [profile()])
+      expect(await syncProfileWithSubscription(sub({ status, start_time: inDays(3000), billing_info: { next_billing_time: inDays(3000) } }))).toEqual({ ok: false, reason: 'pending' })
+      trialRow()
+    }
+    expect(db.writes).toHaveLength(0)
+    expect(email.sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('a first payment below the price of the plan, in another currency, or with overridden plan terms → refused', async () => {
+    const cases: Partial<PayPalSubscription>[] = [
+      { billing_info: { next_billing_time: inDays(29), last_payment: paid('1.00') } },
+      { billing_info: { next_billing_time: inDays(29), last_payment: { time: daysAgo(0), amount: { value: '99.00', currency_code: 'USD' } } } },
+      { plan_overridden: true },
+      { plan_id: YEARLY, billing_info: { last_payment: paid('99.00') } },
+    ]
+    for (const override of cases) {
+      db.seed('profiles', [profile()])
+      expect(await syncProfileWithSubscription(sub(override))).toEqual({ ok: false, reason: 'not_our_terms' })
+      trialRow()
+    }
+    expect(db.writes).toHaveLength(0)
+  })
+
+  it('an existing subscriber is never cut off by a later price change (renewals are not re-priced)', async () => {
+    db.seed('profiles', [profile({ user_type: 'subscription', subscription_id: SUB, paypal_subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'monthly' })])
+    const result = await syncProfileWithSubscription(sub({ billing_info: { next_billing_time: inDays(20), last_payment: paid('1.00', 10) } }))
+    expect(result).toMatchObject({ ok: true })
+    expect(resolveAccess(row()).hasAccess).toBe(true)
+  })
+})
+
 describe('syncProfileWithSubscription — rows PayPal may never downgrade', () => {
   for (const status of ['CANCELLED', 'SUSPENDED', 'EXPIRED']) {
     it(`Manual access survives ${status}`, async () => {
@@ -312,7 +351,7 @@ describe('syncProfileWithSubscription — stale subscriptions and ownership', ()
 
   it('a NEW live subscription takes over from an old cancelled one', async () => {
     db.seed('profiles', [profile({ user_type: 'subscription', subscription_id: OLD_SUB, paypal_subscription_id: OLD_SUB, paypal_status: 'CANCELLED', current_period_end: inDays(3), cancellation_date: daysAgo(2), subscription_start_date: daysAgo(90) })])
-    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY }))
+    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY, billing_info: { next_billing_time: inDays(365), last_payment: paid('690.00') } }))
     expect(result).toMatchObject({ ok: true, transition: 'activated', plan: 'yearly' })
     expect(row()).toMatchObject({ paypal_subscription_id: SUB, subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'yearly', cancellation_date: null })
     expect(Date.parse(row().subscription_start_date as string)).toBeGreaterThan(Date.now() - 2 * DAY)

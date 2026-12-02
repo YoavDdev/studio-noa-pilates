@@ -25,6 +25,18 @@ export function toCardLesson(lesson: CardLesson & { width?: number; height?: num
   return { id, href, title, description, duration, thumbnail, folderName, category, createdAt, vertical }
 }
 
+/**
+ * Cards for a list of lessons. A viewer without access gets cards that do not carry the lesson's
+ * Vimeo id at all (neither as id nor inside the link): the id is all it takes to play a video,
+ * so it must not reach her browser in the HTML or in the data passed to client components.
+ */
+export function toCards(lessons: (CardLesson & { width?: number; height?: number })[], locked: boolean): CardLesson[] {
+  return lessons.map((lesson, i) => {
+    const card = toCardLesson(lesson)
+    return locked ? { ...card, id: `locked-${i}`, href: '/packages' } : card
+  })
+}
+
 const TONES: PlaceholderTone[] = ['sand', 'linen', 'wood']
 
 /**

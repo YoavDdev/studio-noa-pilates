@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Button, CheckIcon, Field } from '@/components/site'
 import { CONTACT_SECTION as COPY } from '@/content/home'
 
 /** Homepage contact form → POST /api/contact { name, email, message } */
 export function ContactForm() {
+  const trapRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
@@ -21,7 +22,7 @@ export function ContactForm() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message }),
+        body: JSON.stringify({ name, email, message, website: trapRef.current?.value ?? '' }),
       })
       if (!res.ok) throw new Error()
       setSent(true)
@@ -46,6 +47,8 @@ export function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} className="home-contact-form">
+      {/* Bots fill every field; people never see this one. The server drops a message that has it. */}
+      <input ref={trapRef} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
       <div className="home-contact-row">
         <Field
           label={COPY.fields.name}
