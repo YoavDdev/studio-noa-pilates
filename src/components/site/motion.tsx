@@ -2,7 +2,9 @@
 
 import Lenis from 'lenis'
 import {
+  animate,
   motion,
+  useInView,
   useMotionValue,
   useScroll,
   useSpring,
@@ -277,5 +279,57 @@ export function Magnetic({
     >
       {children}
     </motion.span>
+  )
+}
+
+/* ────────────────────────────────────────────────────────────
+   CountUp — a figure that counts to its value once, when it scrolls
+   into view. The server (and reduced motion / no JS) renders the final
+   value; give the element tabular figures so its width never changes.
+   Marketing pages only, for a handful of real numbers.
+   ──────────────────────────────────────────────────────────── */
+export function CountUp({
+  value,
+  from = 0,
+  duration = 1.8,
+  className,
+}: {
+  value: number
+  /** Number the count starts from (e.g. 1990 for a year) */
+  from?: number
+  /** Seconds */
+  duration?: number
+  className?: string
+}) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const on = useEnhanced()
+  const inView = useInView(ref, { once: true, margin: '0px 0px -12% 0px' })
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !on) return
+    if (!inView) {
+      // still below the fold: park on the start value so the count can run later
+      if (el.getBoundingClientRect().top > window.innerHeight) el.textContent = String(from)
+      return
+    }
+    if (el.textContent === String(value)) return
+    const controls = animate(from, value, {
+      duration,
+      ease: [0.2, 0.7, 0.1, 1],
+      onUpdate: (v) => {
+        el.textContent = String(Math.round(v))
+      },
+    })
+    return () => {
+      controls.stop()
+      el.textContent = String(value)
+    }
+  }, [on, inView, from, value, duration])
+
+  return (
+    <span ref={ref} className={`type-num ${className ?? ''}`} suppressHydrationWarning>
+      {value}
+    </span>
   )
 }

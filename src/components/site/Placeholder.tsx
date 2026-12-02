@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import type { CSSProperties } from 'react'
 import { ScrollShift } from './motion'
 
 export type PlaceholderTone = 'linen' | 'sand' | 'wood' | 'ink'
@@ -25,14 +26,14 @@ export type PlaceholderProps = {
   className?: string
 }
 
-// Circle (breath / light) + diagonal (the wooden stick), per seed. viewBox 100×100.
+// Circle (breath / light) + diagonal (the wooden stick) + window-light angle, per seed. viewBox 100×100.
 const COMPOSITIONS = [
-  { cx: 68, cy: 40, r: 30, stick: [12, 96, 60, 4], horizon: 78 },
-  { cx: 30, cy: 56, r: 36, stick: [88, 98, 52, 6], horizon: 84 },
-  { cx: 50, cy: 34, r: 24, stick: [6, 70, 96, 30], horizon: 72 },
-  { cx: 74, cy: 62, r: 40, stick: [20, 4, 44, 98], horizon: 88 },
-  { cx: 36, cy: 30, r: 20, stick: [70, 98, 92, 8], horizon: 68 },
-  { cx: 56, cy: 52, r: 44, stick: [4, 88, 98, 58], horizon: 80 },
+  { cx: 68, cy: 40, r: 30, stick: [12, 96, 60, 4], horizon: 78, angle: 112, shift: 30 },
+  { cx: 30, cy: 56, r: 36, stick: [88, 98, 52, 6], horizon: 84, angle: 68, shift: 36 },
+  { cx: 50, cy: 34, r: 24, stick: [6, 70, 96, 30], horizon: 72, angle: 104, shift: 22 },
+  { cx: 74, cy: 62, r: 40, stick: [20, 4, 44, 98], horizon: 88, angle: 76, shift: 40 },
+  { cx: 36, cy: 30, r: 20, stick: [70, 98, 92, 8], horizon: 68, angle: 118, shift: 44 },
+  { cx: 56, cy: 52, r: 44, stick: [4, 88, 98, 58], horizon: 80, angle: 62, shift: 26 },
 ]
 
 // Hosts allowed in next.config.ts → images.remotePatterns. Anything else is
@@ -51,7 +52,7 @@ function canOptimise(src: string) {
 
 /**
  * Designed image frame. Without `src` it renders an intentional placeholder
- * (light spill, grain, circle + stick drawing, caption with subject and ratio).
+ * (window light on a wall, grain, circle + stick drawing, caption with subject and ratio).
  * With `src` it renders the photo in exactly the same box — so swapping a
  * placeholder for a real photo never moves the layout.
  */
@@ -98,8 +99,17 @@ export function Placeholder({
     )
   } else {
     media = (
-      <div className="ng-ph-art">
+      <div className="ng-ph-art" style={{ '--ph-angle': `${c.angle}deg`, '--ph-shift': `${c.shift}%` } as CSSProperties}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <rect className="ng-ph-floor" x="-20" y={c.horizon} width="140" height="60" />
+          <line
+            className="ng-ph-shadow"
+            x1={c.stick[0] + 3}
+            y1={c.stick[1] + 2}
+            x2={c.stick[2] + 7}
+            y2={c.stick[3] + 3}
+            vectorEffect="non-scaling-stroke"
+          />
           <circle className="ng-ph-disc" cx={c.cx} cy={c.cy} r={c.r} />
           <circle className="ng-ph-ring" cx={c.cx} cy={c.cy} r={c.r + 7} vectorEffect="non-scaling-stroke" />
           <line className="ng-ph-horizon" x1="-20" x2="120" y1={c.horizon} y2={c.horizon} vectorEffect="non-scaling-stroke" />

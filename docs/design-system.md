@@ -5,8 +5,9 @@ Everything you need is in `src/components/site` + the tokens in `src/app/globals
 Live reference with every component: **`/styleguide`** (`src/app/styleguide/page.tsx`).
 Worked example: the homepage (`src/app/page.tsx`, `src/app/home.css`, `src/content/home.ts`).
 
-The look in one line: warm cream paper, near-black ink, huge light serif headings, hairlines
-instead of boxes, **sharp corners, no shadows**, one thin gold diagonal ("the stick") as the accent.
+The look in one line: warm cream paper with a fine grain, near-black ink, huge **thin sans** headings
+(Assistant 200), hairlines instead of boxes, **sharp corners, no shadows**, one thin gold diagonal
+("the stick") as the accent.
 
 ## 1. Tokens
 
@@ -26,8 +27,12 @@ Defined once in `@theme` (`globals.css`). Each is a CSS variable **and** a Tailw
 | `--color-on-dark` / `-muted` | `#f5efe6` / `#c9bfb0` | `text-on-dark` `text-on-dark-muted` | text on ink |
 | `--color-line-dark` | 18% on-dark | `border-line-dark` | hairlines on ink |
 | `--color-danger` / `--color-success` | `#a3352a` / `#3e5840` | `text-danger` `text-success` | form errors / confirmations |
-| `--font-display` | Frank Ruhl Libre | `font-display` | headings, prices, big numerals |
-| `--font-sans` | Heebo | `font-sans` (body default) | text and UI |
+| `--font-display` | Assistant | `font-display` | headings, prices, big numerals |
+| `--font-sans` | Assistant | `font-sans` (body default) | text and UI |
+| `--weight-display` | `200` | `font-weight: var(--weight-display)` | `type-display/h1/h2`, hero, prices, big numerals |
+| `--weight-heading` | `300` | — | `type-h3/h4/lead`, card titles, FAQ questions |
+| `--weight-body` / `--weight-label` / `--weight-strong` | `400` / `500` / `600` | — | text · labels and buttons · emphasis (`<strong>`, `.type-em`) |
+| `--tracking-display` / `--tracking-heading` | `-0.035em` / `-0.02em` | — | letter-spacing of big / mid headings |
 | `--spacing-gutter` | `clamp(1.25rem,4.5vw,4.5rem)` | `px-gutter` `gap-gutter` | page side padding |
 | `--spacing-section` | `clamp(5rem,11vw,11rem)` | `py-section` | vertical rhythm between sections |
 | `--spacing-header` | `4.5rem` | `h-header` `top-header` | fixed header height |
@@ -36,7 +41,18 @@ Defined once in `@theme` (`globals.css`). Each is a CSS variable **and** a Tailw
 
 Type scale — plain classes (any Tailwind utility on the same element overrides them):
 `type-display` (hero-size) · `type-h1` (page title) · `type-h2` (section) · `type-h3` · `type-h4` (card title) ·
-`type-lead` (serif intro sentence) · `type-body` · `type-label` (small spaced label) · `type-latin` (uppercase latin tag, wood).
+`type-lead` (thin intro sentence) · `type-body` · `type-label` (small spaced label) · `type-latin` (uppercase latin tag, wood) ·
+`type-em` (one word at 600 inside thin type) · `type-num` (tabular lining figures for prices, counters, timers).
+
+**One family, five weights.** Display and text are both Assistant (variable, loaded in `src/app/layout.tsx`); the two font
+tokens stay separate so a different display face can be dropped in later. Weights are decided **only** by the `--weight-*`
+tokens in `:root` (`globals.css`) — never write `font-weight: 300` in component CSS, use `var(--weight-…)`.
+Rules for thin type:
+- Weight 200 is for **large** type (≥ ~40px). Below that use 300 (`--weight-heading`) or more.
+- Thin type is always `ink` (or `on-dark` on ink). Never `muted`, never a lowered opacity. `wood` only for huge numerals.
+- The bigger the type, the tighter the tracking (`--tracking-display`); labels go the other way (`+0.14em`, weight 500).
+- No italics, no outlined (`text-stroke`) type — neither exists in this language. Emphasis = weight contrast (200 next to 600) or scale.
+- Headings wrap with `text-wrap: balance` (global on h1–h4); body with `pretty` (`type-body`).
 
 Dark surfaces: put **`on-dark`** on the wrapper (or use `<Section tone="ink">`, `<Card tone="ink">`).
 It sets ink background + light text and re-points the variables components read (`--focus-ring`,
@@ -48,6 +64,7 @@ section numbers and focus rings recolour themselves. Don't hand-colour children.
 - **Containers:** `site` 104rem (marketing, library rails) · `content` 72rem (most app/admin pages) · `narrow` 40rem (auth, forms, prose). Always with the gutter — use `PageShell` / `Section` / `Container`, don't invent `max-w-*` + `px-*` pairs.
 - **Rhythm:** one `Section` = `py-section`. `size="compact"` halves it for dense app pages. Alternate `cream` → `paper` to separate sections; same-tone neighbours get `rule`.
 - **Sharp corners:** no `rounded-*` anywhere (avatars may be square too). **No shadows** on UI; depth comes from hairlines and tone.
+- **Paper grain:** one fixed, static layer of fine specks sits over every page (`body::before` in `site.css`), and dark surfaces (`on-dark`, `Section tone="ink"`, `Card tone="ink"`, footer) carry light specks in their own background. Strength: `--grain-strength` in `site.css` (`0` = off). If you set your own dark background, write `background: var(--color-ink) var(--grain-light)`. Don't add other textures, blurs or gradients-as-decoration.
 - **Hairlines:** 1px. `border-ink` for the frame/top rule of a block (plan card, list top, page-title underline); `border-line` between rows inside it. Tables = top `border-ink`, rows `border-line`, no zebra.
 - **Gold is for graphics only:** the stick, progress bars, rule fills, underline sweeps, badge *backgrounds* with ink text, the featured button on ink. Never gold text or 1px gold borders carrying meaning on a light background (1.9:1). Need an accent in text? `text-wood`. On ink, gold text is fine.
 - **Text contrast (AA):** on light use only `ink`, `ink-soft`, `muted`, `wood`, `danger`, `success`. On ink use `on-dark`, `on-dark-muted`, `gold`. Don't lower opacity on text.
@@ -60,7 +77,7 @@ section numbers and focus rings recolour themselves. Don't hand-colour children.
 
 ```tsx
 import { PageShell, Section, Container, SectionHead, Button, ButtonLink, Field, Chip, Card,
-  LessonCard, Rail, Placeholder, Lines, Reveal, Magnetic, ScrollShift, ScrollRule, ScrollWords,
+  LessonCard, Rail, Placeholder, Lines, Reveal, Magnetic, ScrollShift, ScrollRule, ScrollWords, CountUp,
   SmoothScroll, Mark, Arrow, Chevron, PlayIcon, LockIcon, SearchIcon, CheckIcon, CloseIcon,
 } from '@/components/site'
 ```
@@ -125,7 +142,11 @@ Grid instead of rail: `grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3` (4 a
 - **Transform and opacity only**, eased with `ease-editorial`, 0.4–1.2s. No animated `width/height/top/background-size`, no bounce.
 - `prefers-reduced-motion` is handled globally (`globals.css`) and by `useEnhanced()` — use that hook to gate any scroll-driven `motion` values you add.
 - `<Reveal kind="fade" delay={n}>` (default) fades a block up on enter; `kind="lines"` + `<Lines lines={[…]}>` raises a heading line by line; `kind="frame"` lifts a curtain off an image. `as` picks the element; `delay` is a stagger index. Use it on section-level blocks (heading, intro, a card row) — **not** on every list item of a 60-item grid, and not on anything above the fold of an app page.
-- `Magnetic` wraps the one primary CTA of a marketing view. `ScrollShift`/`parallax`, `ScrollRule`, `ScrollWords`: marketing only.
+- `<Reveal kind="frame">` also lets the image inside settle from 112% to 100% while the curtain lifts.
+- `Magnetic` wraps the one primary CTA of a marketing view. `ScrollShift`/`parallax`, `ScrollRule`, `ScrollWords`, `CountUp`: marketing only.
+- `<CountUp value={2015} from={1985} />` counts a real figure up once when it scrolls in (server / reduced motion render the final value).
+- **CSS scroll timelines** (`animation-timeline: view()` / `scroll()`) are used for decoration that follows the scrollbar: the hero layers leaving, the discipline band drifting, the method rules "inking", the footer wordmark rising. Always inside `@supports (animation-timeline: view())` **and** `@media (prefers-reduced-motion: no-preference)`, transform/opacity/`rotate`/`scale` only, and the un-animated state must be the finished design (browsers without support simply show it). Put the entrance animation and the scroll animation on **different elements** (or different properties: `scale` vs `rotate`), otherwise one overrides the other. See the MOTION block of `home.css`.
+- The stick: draw it with `scale: 1 0 → 1 1` and angle it with `rotate` (individual properties), so both can animate independently.
 - `SmoothScroll` (Lenis) is **homepage only**. Don't add it to pages with a player, modal or inner scroller.
 - App pages (library, player, profile, admin) should feel instant: hover states + at most one reveal for the page head.
 
@@ -144,7 +165,7 @@ Grid instead of rail: `grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3` (4 a
 ## 6. Placeholder policy
 
 Most photography does not exist yet. **Never** use stock photos, random Vimeo frames as art, or empty grey boxes.
-- Every missing image is a `<Placeholder label="…" ratio="…" />` — the label says in Hebrew what will be shot ("תמונת נועה — דיוקן"); it prints on the frame with the ratio so the owner sees what is missing.
+- Every missing image is a `<Placeholder label="…" ratio="…" />` — the label says in Hebrew what will be shot ("תמונת נועה — דיוקן"); it prints on the frame with the ratio so the owner sees what is missing. The frame itself is drawn as a small still life of the brand (a wall, two panes of window light, the breath disc, the stick and its shadow); `seed` changes the composition and the angle of the light.
 - When the real file arrives, add `src` + `alt` to the same element. The box does not move.
 - Real lesson thumbnails / folder images go through `LessonCard thumbnail` / `Placeholder src` (Vimeo and Supabase hosts are optimised by `next/image`; any other host falls back to `<img>`).
 - Vary `tone` and `seed` between neighbours so a grid doesn't look stamped.

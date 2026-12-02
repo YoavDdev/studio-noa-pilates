@@ -72,7 +72,7 @@ export type PageShellProps = {
   eyebrow?: string
   /** Number shown before the eyebrow, e.g. "01" */
   num?: string
-  /** Short serif sentence under the title */
+  /** Short lead sentence under the title */
   lead?: ReactNode
   /** Right-hand slot of the title row: a primary action, filters, a counter */
   actions?: ReactNode

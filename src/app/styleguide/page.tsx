@@ -87,7 +87,13 @@ export default function StyleguidePage() {
             <p className="type-h2">כותרת מקטע</p>
             <p className="type-h3">כותרת משנה</p>
             <p className="type-h4">כותרת כרטיס</p>
-            <p className="type-lead">משפט פתיחה בסריף, קצר ונושם.</p>
+            <p className="type-lead">משפט פתיחה דק, קצר ונושם.</p>
+            <p className="type-h2">
+              דק <span className="type-em">ומודגש</span> — <span className="type-num" dir="ltr">200 / 600</span>
+            </p>
+            <p className="type-label">
+              Assistant · display 200 · heading 300 · body 400 · label 500 · strong 600
+            </p>
             <p className="type-body">
               טקסט גוף רגיל. שורות באורך נוח לקריאה, ריווח נדיב, צבע דיו רך על רקע קרם.
             </p>

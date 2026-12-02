@@ -75,8 +75,9 @@ export function SiteFooter() {
         </nav>
       </div>
       <p className="ng-footer-giant" aria-hidden="true">
-        {SITE.name}
+        <span>{SITE.name}</span>
       </p>
+      <span className="ng-stick ng-footer-stick" aria-hidden="true" />
       <div className="ng-wrap ng-footer-base">
         <p>
           © <span dir="ltr">{new Date().getFullYear()}</span> {SITE.name}. כל הזכויות שמורות.

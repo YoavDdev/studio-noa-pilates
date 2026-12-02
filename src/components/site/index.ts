@@ -7,6 +7,7 @@ export { Arrow, CheckIcon, Chevron, CloseIcon, LockIcon, Mark, PlayIcon, SearchI
 export { LessonCard, formatLessonDuration, type LessonCardProps } from './LessonCard'
 export { Lines } from './Lines'
 export {
+  CountUp,
   Magnetic,
   MotionFlag,
   Reveal,

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Frank_Ruhl_Libre, Heebo } from 'next/font/google'
+import { Assistant } from 'next/font/google'
 import './globals.css'
 import './error-suppression'
 import { AuthProvider } from '@/contexts/AuthContext'
@@ -8,17 +8,11 @@ import ChromeGate from '@/components/ChromeGate'
 import { MotionFlag, SiteFooter, SiteHeader } from '@/components/site'
 import { SITE } from '@/config/site'
 
-// Display serif → var(--font-display) / `font-display`
-const display = Frank_Ruhl_Libre({
+// One family for display and text: Assistant (thin weights for headings).
+// → var(--font-display) / var(--font-sans)
+const assistant = Assistant({
   subsets: ['hebrew', 'latin'],
-  variable: '--font-frank-ruhl',
-  display: 'swap',
-})
-
-// Text / UI sans → var(--font-sans) / `font-sans`
-const sans = Heebo({
-  subsets: ['hebrew', 'latin'],
-  variable: '--font-heebo',
+  variable: '--font-assistant',
   display: 'swap',
 })
 
@@ -48,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="he"
       dir="rtl"
-      className={`${display.variable} ${sans.variable}`}
+      className={assistant.variable}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

@@ -41,8 +41,8 @@
   --color-success: #3e5840;
 
   /* Type — the font files are loaded with next/font in src/app/layout.tsx */
-  --font-display: var(--font-frank-ruhl), 'Frank Ruhl Libre', 'Times New Roman', serif;
-  --font-sans: var(--font-heebo), 'Heebo', system-ui, sans-serif;
+  --font-display: var(--font-assistant), 'Assistant', system-ui, sans-serif;
+  --font-sans: var(--font-assistant), 'Assistant', system-ui, sans-serif;
 
   /* Layout: px-gutter, py-section, pt-header / h-header, max-w-site … */
   --spacing-gutter: clamp(1.25rem, 4.5vw, 4.5rem);
@@ -57,6 +57,17 @@
 }
 
 :root {
+  /* Type weights — the ONLY place weights are decided. Assistant is a
+     variable font (200–800). Thin look: big type 200, mid headings 300. */
+  --weight-display: 200; /* type-display / h1 / h2, hero, prices, big numerals */
+  --weight-heading: 300; /* type-h3 / h4 / lead, card titles */
+  --weight-body: 400;
+  --weight-label: 500; /* labels, buttons, small UI */
+  --weight-strong: 600; /* emphasis inside thin type (<strong>, .type-em) */
+  /* Tracking for a thin sans: tighter as the size grows */
+  --tracking-display: -0.035em;
+  --tracking-heading: -0.02em;
+
   --dir: -1; /* inline direction as a number, for transforms: RTL = -1 */
   --section-bg: var(--color-cream); /* colour of the surface we are on */
   --focus-ring: var(--color-ink);
@@ -90,9 +101,21 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     line-height: 1.7;
+    font-weight: var(--weight-body);
+    font-variant-numeric: lining-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  strong,
+  b {
+    font-weight: var(--weight-strong);
   }
   :focus-visible {
     outline: 2px solid var(--focus-ring);

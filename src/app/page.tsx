@@ -6,6 +6,7 @@ import { HomeLibrary, type HomeFolder } from '@/components/home/HomeLibrary'
 import {
   ButtonLink,
   Chip,
+  CountUp,
   Lines,
   Magnetic,
   Placeholder,
@@ -58,6 +59,7 @@ export default async function HomePage() {
 
       {/* ═════════ HERO ═════════ */}
       <section className="home-hero" aria-labelledby="home-hero-title">
+        <span className="home-hero-light" aria-hidden="true" />
         <div className="home-hero-meta">
           <p className="type-label">{HERO.metaStart}</p>
           <p className="type-label home-hero-meta-end">{HERO.metaEnd}</p>
@@ -77,16 +79,19 @@ export default async function HomePage() {
         </h1>
 
         <div className="home-hero-photo">
-          <Placeholder
-            label={HERO.photo.label}
-            ratio="2/3"
-            src={HERO.photo.src}
-            alt={HERO.photo.alt}
-            parallax
-            priority
-            sizes="(max-width: 1023px) 70vw, 32vw"
-            objectPosition="50% 40%"
-          />
+          {/* the wipe (clip-path) lives on this wrapper, the scroll drift on the parent */}
+          <div className="home-hero-photo-in">
+            <Placeholder
+              label={HERO.photo.label}
+              ratio="2/3"
+              src={HERO.photo.src}
+              alt={HERO.photo.alt}
+              parallax
+              priority
+              sizes="(max-width: 1023px) 70vw, 32vw"
+              objectPosition="50% 40%"
+            />
+          </div>
           <p className="home-hero-photo-cap type-label" aria-hidden="true">
             <span dir="ltr">{HERO.photo.captionStart}</span>
             <span>{HERO.photo.captionEnd}</span>
@@ -110,7 +115,7 @@ export default async function HomePage() {
           {[0, 1].map((copy) => (
             <ul key={copy}>
               {DISCIPLINES.map((d, n) => (
-                <li key={d} data-outline={n % 2 === 1 || undefined}>
+                <li key={d} data-alt={n % 2 === 1 || undefined}>
                   <span>{d}</span>
                   <i />
                 </li>
@@ -139,7 +144,13 @@ export default async function HomePage() {
                 {ABOUT.facts.map((fact) => (
                   <div key={fact.label}>
                     <dt>{fact.label}</dt>
-                    <dd dir="ltr">{fact.value}</dd>
+                    <dd dir="ltr">
+                      {/^\d+$/.test(fact.value) ? (
+                        <CountUp value={Number(fact.value)} from={Number(fact.value) > 1900 ? Number(fact.value) - 30 : 0} />
+                      ) : (
+                        fact.value
+                      )}
+                    </dd>
                   </div>
                 ))}
               </Reveal>
@@ -229,16 +240,20 @@ export default async function HomePage() {
             ))}
           </ol>
 
-          <Reveal kind="frame" className="home-how-media">
-            <Placeholder
-              label={HOW.photo}
-              ratio="21/9"
-              tone="sand"
-              seed={3}
-              parallax
-              sizes="92vw"
-              className="home-how-ph"
-            />
+          {/* The library on a laptop and a phone. Both screens are Placeholders:
+              pass `src` to each when the real screenshots exist. */}
+          <Reveal className="home-how-media">
+            <div className="home-device home-device--desk">
+              <span className="home-device-bar" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <Placeholder label={HOW.photo} ratio="16/9" tone="sand" seed={3} parallax sizes="(max-width: 1023px) 92vw, 70vw" />
+            </div>
+            <ScrollShift from="14%" to="-14%" className="home-device-phone" innerClassName="home-device home-device--phone">
+              <Placeholder label={HOW.photo} ratio="9/18" tone="ink" seed={1} bare sizes="20vw" />
+            </ScrollShift>
           </Reveal>
         </div>
       </section>
@@ -248,7 +263,8 @@ export default async function HomePage() {
         <div className="ng-wrap home-quote-grid">
           <figure className="home-quote-fig">
             <span className="home-quote-mark" aria-hidden="true">
-              ”
+              <i />
+              <i />
             </span>
             <blockquote>
               <ScrollWords lines={QUOTE.lines} className="home-quote-text" lineClassName="home-qline" />
