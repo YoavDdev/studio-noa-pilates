@@ -14,6 +14,17 @@ export const SITE = {
 } as const
 
 /**
+ * Logo slot. TODO(noa): drop the logo files into public/img/brand/ and set the paths here,
+ * e.g. logo: '/img/brand/logo.svg'. SVG (or a transparent PNG at least 400px wide), horizontal.
+ * `logoOnDark` is the light version for the footer and dark sections; when null, `logo` is used there too.
+ * While `logo` is null the header and footer show the drawn mark + the name in type.
+ */
+export const BRAND: { logo: string | null; logoOnDark: string | null } = {
+  logo: null,
+  logoOnDark: null,
+}
+
+/**
  * Public origin of the site, no trailing slash. Used for canonical / Open Graph URLs,
  * robots.txt, the sitemap and the links inside e-mails. Set NEXT_PUBLIC_SITE_URL in production.
  */

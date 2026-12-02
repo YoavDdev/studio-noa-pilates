@@ -83,3 +83,21 @@ export function CloseIcon({ className, size = 16 }: IconProps) {
     </svg>
   )
 }
+
+/**
+ * The brand in the header / footer. One place for the logo:
+ * set BRAND.logo in src/config/site.ts and the image replaces the drawn mark + name everywhere.
+ */
+export function Brand({ name, logo, logoOnDark, dark = false }: { name: string; logo: string | null; logoOnDark?: string | null; dark?: boolean }) {
+  const src = dark ? (logoOnDark ?? logo) : logo
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element -- a small static logo, no optimisation needed
+    return <img className="ng-logo" src={src} alt={name} />
+  }
+  return (
+    <>
+      <Mark />
+      <span>{name}</span>
+    </>
+  )
+}

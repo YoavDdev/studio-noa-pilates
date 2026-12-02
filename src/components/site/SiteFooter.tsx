@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { CONTACT, SITE } from '@/config/site'
+import { BRAND, CONTACT, SITE } from '@/config/site'
 import { FooterAccountLinks } from './FooterAccountLinks'
-import { Mark } from './icons'
+import { Brand } from './icons'
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] | null }[] = [
   {
@@ -39,8 +39,7 @@ export function SiteFooter() {
       <div className="ng-wrap ng-footer-in">
         <div className="ng-footer-brand">
           <Link href="/" className="ng-wordmark ng-wordmark--dark">
-            <Mark />
-            <span>{SITE.name}</span>
+            <Brand name={SITE.name} logo={BRAND.logo} logoOnDark={BRAND.logoOnDark} dark />
           </Link>
           <p>תנועה, נשימה ותודעה. ספריית שיעורים אונליין, לתרגול בכל מקום.</p>
         </div>
@@ -77,10 +76,6 @@ export function SiteFooter() {
           )}
         </nav>
       </div>
-      <p className="ng-footer-giant" aria-hidden="true">
-        <span>{SITE.name}</span>
-      </p>
-      <span className="ng-stick ng-footer-stick" aria-hidden="true" />
       <div className="ng-wrap ng-footer-base">
         <p>
           © <span dir="ltr">{new Date().getFullYear()}</span> {SITE.name}. כל הזכויות שמורות.

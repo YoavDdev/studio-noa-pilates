@@ -17,19 +17,21 @@
    ═══════════════════════════════════════ */
 @theme {
   /* Surfaces */
-  --color-cream: #faf7f1; /* page background */
-  --color-paper: #f1ebdf; /* alternate section background */
+  --color-cream: #fbf6f0; /* page background */
+  --color-paper: #f5eae5; /* alternate section background */
   --color-chalk: #fdfcfa; /* inputs, raised surfaces, text on ink buttons */
-  --color-ink: #1a1410; /* text, dark sections, primary buttons */
+  --color-ink: #36272a; /* text, dark sections, primary buttons */
 
   /* Text (all AA on cream, paper and chalk) */
-  --color-ink-soft: #4a3f33; /* body copy */
+  --color-ink-soft: #58474a; /* body copy */
   --color-muted: #6f6355; /* labels, captions, meta */
   --color-wood: #80612f; /* accent TEXT: numbers, latin tags */
 
   /* Graphics only — never text on a light background */
   --color-gold: #c9a871;
-  --color-line: #ddd3c3; /* hairlines on light */
+  --color-clay: #9b5a66; /* dusty rose accent: primary buttons, small highlights (AA with chalk text) */
+  --color-blush: #f3e0dd; /* soft warm surface: tags, highlights */
+  --color-line: #e4d6c8; /* hairlines on light */
 
   /* On dark (ink) surfaces */
   --color-on-dark: #f5efe6;
@@ -46,11 +48,16 @@
 
   /* Layout: px-gutter, py-section, pt-header / h-header, max-w-site … */
   --spacing-gutter: clamp(1.25rem, 4.5vw, 4.5rem);
-  --spacing-section: clamp(5rem, 11vw, 11rem);
-  --spacing-header: 4.5rem;
-  --container-site: 104rem;
-  --container-content: 72rem;
+  --spacing-section: clamp(3.75rem, 7vw, 7rem);
+  --spacing-header: 4rem;
+  --container-site: 88rem;
+  --container-content: 66rem;
   --container-narrow: 40rem;
+
+  /* Shape — soft, homey corners */
+  --radius-soft: 1.25rem; /* photos, cards, panels */
+  --radius-sm: 0.75rem; /* inputs, small panels */
+  --radius-pill: 999px; /* buttons, chips */
 
   /* Motion: ease-editorial */
   --ease-editorial: cubic-bezier(0.2, 0.7, 0.1, 1);

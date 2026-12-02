@@ -216,7 +216,7 @@ button.acct-link {
   align-items: flex-start;
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: clamp(5rem, 11vw, 9rem);
+  font-size: clamp(3.75rem, 7vw, 6rem);
   line-height: 0.85;
   letter-spacing: -0.03em;
 }

@@ -17,7 +17,7 @@ export default function NotFound() {
     >
       {/* Huge thin numeral in wood (docs/design-system.md §1), decorative: the eyebrow already says 404. */}
       <p
-        className="type-num font-display text-end text-[clamp(6rem,24vw,11rem)] leading-none tracking-[var(--tracking-display)] text-wood [font-weight:var(--weight-display)]"
+        className="type-num font-display text-end text-[clamp(4.5rem,16vw,7.5rem)] leading-none tracking-[var(--tracking-display)] text-wood [font-weight:var(--weight-display)]"
         dir="ltr"
         aria-hidden="true"
       >

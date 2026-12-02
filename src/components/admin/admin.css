@@ -63,7 +63,7 @@
 .adm-stat dd {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
   line-height: 1;
 }
 .adm-stat dt {

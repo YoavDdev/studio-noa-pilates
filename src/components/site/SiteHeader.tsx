@@ -5,11 +5,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import { motion, useMotionValueEvent, useScroll } from 'motion/react'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import toast from 'react-hot-toast'
-import { PRICES, SITE } from '@/config/site'
+import { BRAND, PRICES, SITE } from '@/config/site'
 import { useAuth } from '@/contexts/AuthContext'
 import NotificationBell from '@/components/NotificationBell'
 import { ButtonLink } from './Button'
-import { Mark } from './icons'
+import { Brand } from './icons'
 import { useEnhanced } from './motion'
 
 type NavItem = { href: string; label: string }
@@ -182,8 +182,7 @@ export function SiteHeader({
       >
         <div className="ng-header-in">
           <Link href="/" className="ng-wordmark" aria-label={`${SITE.name} — לדף הבית`}>
-            <Mark />
-            <span>{SITE.name}</span>
+            <Brand name={SITE.name} logo={BRAND.logo} logoOnDark={BRAND.logoOnDark} />
           </Link>
 
           <nav className="ng-nav" aria-label="ניווט ראשי">

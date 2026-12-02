@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#faf7f1',
+  themeColor: '#fbf6f0',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -67,7 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 background: 'var(--color-ink)',
                 color: 'var(--color-on-dark)',
                 border: '1px solid var(--color-line-dark)',
-                borderRadius: 0,
+                borderRadius: 999,
                 padding: '0.75rem 1.1rem',
                 fontSize: '0.9375rem',
                 fontFamily: 'var(--font-sans)',

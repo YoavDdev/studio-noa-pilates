@@ -128,42 +128,42 @@ body:has(.ng-header)::before {
 .type-display {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: clamp(3.25rem, 9.5vw, 10rem);
+  font-size: clamp(2.5rem, 5.4vw, 5.25rem);
   line-height: 0.94;
   letter-spacing: var(--tracking-display);
 }
 .type-h1 {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: clamp(2.75rem, 6.4vw, 6rem);
+  font-size: clamp(2.125rem, 3.8vw, 3.5rem);
   line-height: 1;
   letter-spacing: var(--tracking-display);
 }
 .type-h2 {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: clamp(2.25rem, 4.6vw, 4.75rem);
+  font-size: clamp(1.75rem, 2.8vw, 2.625rem);
   line-height: 1.06;
   letter-spacing: -0.03em;
 }
 .type-h3 {
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
-  font-size: clamp(1.6rem, 2.4vw, 2.25rem);
+  font-size: clamp(1.3rem, 1.6vw, 1.5rem);
   line-height: 1.2;
   letter-spacing: var(--tracking-heading);
 }
 .type-h4 {
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
 .type-lead {
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
-  font-size: clamp(1.35rem, 2.1vw, 2rem);
+  font-size: clamp(1.15rem, 1.35vw, 1.375rem);
   line-height: 1.4;
   letter-spacing: -0.01em;
   max-width: 26ch;
@@ -178,7 +178,7 @@ body:has(.ng-header)::before {
   font-variant-numeric: lining-nums tabular-nums;
 }
 .type-body {
-  font-size: clamp(1rem, 1.15vw, 1.125rem);
+  font-size: clamp(0.9375rem, 1vw, 1.0625rem);
   line-height: 1.85;
   color: var(--body-color, var(--color-ink-soft));
   max-width: 34rem;
@@ -602,7 +602,7 @@ body:has(.ng-header)::before {
   min-height: 2.75rem; /* 44px touch target */
   gap: 0.6rem;
   font-family: var(--font-display);
-  font-size: 1.375rem;
+  font-size: 1.125rem;
   font-weight: var(--weight-heading);
   letter-spacing: -0.01em;
   line-height: 1;
@@ -752,7 +752,7 @@ body:has(.ng-header)::before {
 .ng-menu-word {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-size: clamp(2.5rem, 12vw, 4rem);
+  font-size: clamp(2rem, 9vw, 3rem);
   line-height: 1.12;
   letter-spacing: var(--tracking-heading);
 }
@@ -1269,7 +1269,7 @@ button.ng-card {
   padding-bottom: 0.15em;
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
@@ -1512,3 +1512,124 @@ button.ng-card {
   }
 }
 } /* @layer components */
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SOFT LAYER — the homey pass
+   Warm clay buttons, pill shapes, rounded photos and panels.
+   The hairlines and the stick stay; the hard edges go.
+   ═══════════════════════════════════════════════════════════════ */
+.ng-btn {
+  min-height: 3rem;
+  padding: 0 1.6rem;
+  border-color: var(--color-clay);
+  background: var(--color-clay);
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.02em;
+}
+.ng-btn--sm {
+  min-height: 2.5rem;
+}
+.ng-btn::before {
+  background: var(--color-ink);
+}
+.ng-btn:hover,
+.ng-btn:focus-visible {
+  color: var(--color-chalk);
+  border-color: var(--color-ink);
+}
+.ng-btn--ghost {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+  color: var(--color-ink);
+}
+.ng-btn--ghost::before {
+  background: var(--color-blush);
+}
+.ng-btn--ghost:hover,
+.ng-btn--ghost:focus-visible {
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+}
+.ng-btn--gold {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-ink);
+}
+.ng-btn--gold::before {
+  background: var(--color-on-dark);
+}
+.ng-btn--gold:hover,
+.ng-btn--gold:focus-visible {
+  color: var(--color-ink);
+  border-color: var(--color-on-dark);
+}
+.ng-btn--ghost[data-tone='dark'] {
+  border-color: color-mix(in srgb, var(--color-on-dark) 55%, transparent);
+  color: var(--color-on-dark);
+}
+.ng-btn--ghost[data-tone='dark']::before {
+  background: var(--color-on-dark);
+}
+.ng-btn--ghost[data-tone='dark']:hover,
+.ng-btn--ghost[data-tone='dark']:focus-visible {
+  color: var(--color-ink);
+  border-color: var(--color-on-dark);
+}
+.ng-chip,
+.ng-lesson-badge {
+  border-radius: var(--radius-pill);
+}
+.ng-input,
+.acct-pw-toggle,
+.adm-choice {
+  border-radius: var(--radius-sm);
+}
+.ng-ph,
+.ng-ph-clip,
+.ng-lesson-media,
+.ng-card,
+.home-plan,
+.acct-plan,
+.acct-notice,
+.acct-paypal,
+.acct-soon,
+.acct-dialog,
+.adm-dialog:not(.adm-dialog--drawer),
+.adm-empty,
+.lib-player,
+.lib-player-frame iframe,
+.lib-poster,
+.lib-consent,
+.lib-notice,
+.lib-access,
+.lib-upnext,
+.legal-callout,
+.legal-summary,
+.legal-checks {
+  border-radius: var(--radius-soft);
+}
+.ng-ph,
+.ng-lesson-media,
+.lib-player,
+.lib-poster {
+  overflow: hidden;
+}
+/* Photos sit a little softer on the page */
+.ng-ph {
+  box-shadow: 0 30px 60px -40px rgb(51 38 31 / 0.35);
+}
+
+/* Logo image (BRAND.logo in src/config/site.ts) */
+.ng-logo {
+  display: block;
+  height: 2.25rem;
+  width: auto;
+  max-width: 11rem;
+  object-fit: contain;
+}
+/* Homepage hero photo: an arch (lives here because this file is unlayered and wins over home.css) */
+.home-hero-photo .ng-ph,
+.home-hero-photo .ng-ph-clip {
+  border-radius: 999px 999px var(--radius-soft) var(--radius-soft);
+}
