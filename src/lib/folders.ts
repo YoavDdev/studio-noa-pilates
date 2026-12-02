@@ -15,6 +15,7 @@ import { revalidateTag } from 'next/cache'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { getFolderDefaults } from '@/config/folder-metadata'
 import { resolveFolderCover, type FolderCover } from '@/lib/folder-covers'
+import { resolveFolderPreview, type FolderPreview, type PreviewSetting } from '@/lib/folder-preview'
 import {
   VIMEO_CACHE_TAG,
   VimeoConfigError,
@@ -48,6 +49,8 @@ export interface TopLevelFolder {
   image_url: string | null
   /** false when the admin hid the folder (folder_settings.is_visible) — hidden folders never reach the library */
   isVisible: boolean
+  /** Homepage preview as saved in the admin (folder_settings.preview_*) */
+  previewSetting: PreviewSetting
   /** @deprecated use `subtitle`. Kept for callers that read the built-in fallback copy. */
   metadata: { description: string }
 }
@@ -87,6 +90,8 @@ export interface LibraryFolder extends TopLevelFolder {
   lessons: LibraryLesson[]
   /** Admin image, else a curated still, else the newest lesson's thumbnail, else null (see folder-covers.ts) */
   cover: FolderCover | null
+  /** The short silent clip the homepage plays inside the picture, or null (see folder-preview.ts) */
+  preview: FolderPreview | null
 }
 
 export interface Library {
@@ -100,6 +105,9 @@ type FolderSetting = {
   sort_order: number | null
   image_url?: string | null
   is_visible?: boolean | null
+  preview_video_id?: string | null
+  preview_start?: number | null
+  preview_enabled?: boolean | null
 }
 type FolderSettingRow = FolderSetting & { folder_name: string }
 
@@ -159,6 +167,7 @@ function anonSettingsClient(revalidate: number): SettingsClient | null {
 }
 
 const SETTINGS_COLUMNS = 'folder_name, subtitle, sort_order, image_url'
+const PREVIEW_COLUMNS = 'preview_video_id, preview_start, preview_enabled'
 
 async function selectSettings(client: SettingsClient, columns: string): Promise<FolderSettingRow[] | null> {
   const query = client.from('folder_settings').select(columns).abortSignal(AbortSignal.timeout(SETTINGS_TIMEOUT_MS))
@@ -178,6 +187,8 @@ async function loadFolderSettings(client: SettingsClient | null): Promise<Record
   if (!client) return settings
   try {
     const rows =
+      (await selectSettings(client, `${SETTINGS_COLUMNS}, is_visible, ${PREVIEW_COLUMNS}`)) ??
+      // A database without the preview_* columns yet: previews are automatic.
       (await selectSettings(client, `${SETTINGS_COLUMNS}, is_visible`)) ??
       // A database without the is_visible column yet: everything is visible.
       (await selectSettings(client, SETTINGS_COLUMNS))
@@ -243,6 +254,11 @@ async function loadFolderTree({
         sortOrder: setting?.sort_order ?? getFolderDefaults(project.name).order,
         image_url: setting?.image_url || null,
         isVisible: isVisible(project.name),
+        previewSetting: {
+          videoId: setting?.preview_video_id || null,
+          start: typeof setting?.preview_start === 'number' ? setting.preview_start : null,
+          enabled: setting?.preview_enabled !== false,
+        },
         metadata: { description: getFolderDefaults(project.name).subtitle },
       }
       const subfolders: Subfolder[] = children.map((c) => ({
@@ -347,12 +363,15 @@ async function loadLibrary(options: LoadOptions): Promise<Library> {
       add(direct, null)
       nested.forEach((items, i) => add(items, subfolders[i].name))
       lessons.sort(byNewest)
+      const preview = resolveFolderPreview(folder.previewSetting, lessons)
       return {
         ...folder,
         href: folderHref(folder.name),
         subfolders,
         lessons,
-        cover: resolveFolderCover(folder.name, folder.image_url, lessons),
+        // A lesson the admin picked for the preview also lends its still (after an uploaded image).
+        cover: resolveFolderCover(folder.name, folder.image_url, lessons, preview?.picked ? preview : null),
+        preview,
       }
     }),
   )

@@ -6,7 +6,7 @@ import { jsonError, logFailure, parseJson, requireAdmin } from '../_lib/guard'
 
 export const dynamic = 'force-dynamic'
 
-const FOLDER_COLUMNS = 'folder_name, subtitle, sort_order, image_url, is_visible'
+const FOLDER_COLUMNS = 'folder_name, subtitle, sort_order, image_url, is_visible, preview_video_id, preview_start, preview_enabled'
 
 /** Cover images must live in our own public bucket — no arbitrary URLs. */
 function isFolderImageUrl(url: string) {
@@ -25,8 +25,18 @@ const bodySchema = z
       .refine(isFolderImageUrl, 'כתובת התמונה לא תקינה')
       .nullable()
       .optional(),
+    // Homepage preview (see src/lib/folder-preview.ts). null = automatic.
+    preview_video_id: z.string().regex(/^\d{1,20}$/, 'שיעור לא תקין').nullable().optional(),
+    preview_start: z
+      .number({ invalid_type_error: 'שניית ההתחלה לא תקינה' })
+      .int('שניית ההתחלה לא תקינה')
+      .min(0, 'שניית ההתחלה לא תקינה')
+      .max(86400, 'שניית ההתחלה לא תקינה')
+      .nullable()
+      .optional(),
+    preview_enabled: z.boolean({ invalid_type_error: 'ערך תצוגה לא תקין' }).optional(),
   })
-  .refine((v) => v.subtitle !== undefined || v.is_visible !== undefined || v.image_url !== undefined, {
+  .refine((v) => Object.entries(v).some(([key, value]) => key !== 'folder_name' && value !== undefined), {
     message: 'אין מה לשמור',
   })
 

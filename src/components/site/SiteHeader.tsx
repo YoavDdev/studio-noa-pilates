@@ -80,6 +80,7 @@ export function SiteHeader({
         ...(isAdminProfile(profile) ? [{ href: '/admin', label: 'ניהול' }] : []),
       ]
     : [
+        { href: anchor('about', '/#about'), label: 'על נועה' },
         { href: anchor('library', '/#library'), label: 'שיעורים' },
         { href: anchor('method', '/#method'), label: 'השיטה' },
         { href: anchor('pricing', '/packages'), label: 'מנויים' },

@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Button, Card, CheckIcon, Chip, Field, Placeholder, type PlaceholderTone } from '@/components/site'
+import { PREVIEW_SECONDS, defaultPreviewStart, formatTimecode, parseTimecode } from '@/lib/folder-preview'
 import { createClient } from '@/lib/supabase/client'
 import { ConfirmDialog, adminRequest } from './Modal'
 
@@ -16,9 +17,24 @@ export type FolderRow = {
   fallbackSubtitle: string
   imageUrl: string | null
   visible: boolean
+  /** The folder's lessons, newest first (empty for a hidden folder or when Vimeo is unreachable) */
+  lessonOptions: { id: string; title: string; duration: number }[]
+  /** Lesson picked for the homepage preview; null = the newest lesson */
+  previewVideoId: string | null
+  /** Second the preview starts at; null = automatic */
+  previewStart: number | null
+  previewEnabled: boolean
 }
 
-type Setting = { folder_name: string; subtitle: string | null; image_url: string | null; is_visible: boolean | null }
+type Setting = {
+  folder_name: string
+  subtitle: string | null
+  image_url: string | null
+  is_visible: boolean | null
+  preview_video_id: string | null
+  preview_start: number | null
+  preview_enabled: boolean | null
+}
 type Notice = { kind: 'ok' | 'error' | 'busy'; text: string }
 
 const BUCKET = 'folder-images'
@@ -122,6 +138,122 @@ function SubtitleForm({
       ) : (
         <p className="min-h-6 text-sm text-muted">{fallback && !draft.trim() ? 'כשהשדה ריק, באתר מוצג התיאור שבאפור.' : ''}</p>
       )}
+    </form>
+  )
+}
+
+/** Homepage preview: on/off, which lesson plays, and from which second. */
+function PreviewForm({ folder, onChange }: { folder: FolderRow; onChange: (patch: Partial<FolderRow>) => void }) {
+  const savedStart = folder.previewStart === null ? '' : formatTimecode(folder.previewStart)
+  const [videoId, setVideoId] = useState(folder.previewVideoId ?? '')
+  const [start, setStart] = useState(savedStart)
+  const [enabled, setEnabled] = useState(folder.previewEnabled)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const busy = notice?.kind === 'busy'
+
+  const options = folder.lessonOptions
+  // A lesson that was picked and has since left the folder: the site already plays the newest one instead.
+  const missing = !!folder.previewVideoId && !options.some((o) => o.id === folder.previewVideoId)
+  const lesson = options.find((o) => o.id === videoId) ?? options[0]
+  const seconds = parseTimecode(start)
+  const invalid = Number.isNaN(seconds)
+  const tooLate = !invalid && seconds !== null && !!lesson && lesson.duration > 0 && seconds > lesson.duration - PREVIEW_SECONDS
+  const changed =
+    videoId !== (missing ? '' : (folder.previewVideoId ?? '')) || start.trim() !== savedStart || enabled !== folder.previewEnabled || missing
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (invalid || tooLate) return
+    setNotice({ kind: 'busy', text: 'שומרת…' })
+    try {
+      const data = await adminRequest<{ setting: Setting }>('/api/admin/folder-settings', 'POST', {
+        folder_name: folder.name,
+        preview_video_id: videoId || null,
+        preview_start: seconds,
+        preview_enabled: enabled,
+      })
+      const s = data.setting
+      onChange({ previewVideoId: s.preview_video_id, previewStart: s.preview_start, previewEnabled: s.preview_enabled !== false })
+      setVideoId(s.preview_video_id ?? '')
+      setStart(s.preview_start === null ? '' : formatTimecode(s.preview_start))
+      setNotice({ kind: 'ok', text: 'התצוגה נשמרה. בדף הבית היא מתעדכנת מיד' })
+    } catch (error) {
+      setNotice({ kind: 'error', text: message(error) })
+    }
+  }
+
+  const touch = () => notice && setNotice(null)
+
+  return (
+    <form onSubmit={save} className="grid gap-4 border-t border-line pt-5">
+      <label className="flex min-h-11 cursor-pointer items-center gap-4">
+        <input
+          type="checkbox"
+          role="switch"
+          className="adm-switch"
+          checked={enabled}
+          disabled={busy}
+          onChange={(e) => {
+            setEnabled(e.target.checked)
+            touch()
+          }}
+        />
+        <span>
+          <span className="block font-medium">תצוגה מתנגנת בדף הבית</span>
+          <span className="block text-sm text-ink-soft">
+            כשהתיקייה מוצגת בדף הבית, התמונה מתנגנת בשקט {PREVIEW_SECONDS} שניות ואז חוזרת לתמונה.
+          </span>
+        </span>
+      </label>
+
+      {options.length === 0 ? (
+        <p className="text-sm text-ink-soft">
+          {folder.visible ? 'אין עדיין שיעורים בתיקייה. כשתעלי שיעור, התצוגה תתחיל ממנו לבד.' : 'התיקייה מוסתרת, ולכן אין לה תצוגה בדף הבית.'}
+        </p>
+      ) : (
+        enabled && (
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+            <Field
+              as="select"
+              label="מאיזה שיעור"
+              value={videoId}
+              onChange={(e) => {
+                setVideoId(e.target.value)
+                setStart('')
+                touch()
+              }}
+              hint={missing ? 'השיעור שנבחר כבר לא בתיקייה, ולכן מתנגן החדש ביותר.' : 'בלי תמונה שהעלית, תמונת השער היא של השיעור שבחרת.'}
+            >
+              <option value="">החדש ביותר (אוטומטי)</option>
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.title}
+                </option>
+              ))}
+            </Field>
+            <Field
+              label="מתחילה בדקה"
+              dir="ltr"
+              inputMode="numeric"
+              value={start}
+              placeholder={lesson ? formatTimecode(defaultPreviewStart(lesson.duration)) : '0:30'}
+              error={invalid ? 'כתבי זמן, למשל 1:30' : tooLate ? `השיעור נגמר ב־${formatTimecode(lesson.duration)}` : undefined}
+              hint="ריק = אוטומטי"
+              onChange={(e) => {
+                setStart(e.target.value)
+                touch()
+              }}
+            />
+          </div>
+        )
+      )}
+
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" variant={changed ? 'primary' : 'secondary'} disabled={!changed || busy || invalid || tooLate}>
+          {busy ? 'שומרת…' : 'שמירת התצוגה'}
+        </Button>
+        <NoticeLine notice={notice} />
+      </div>
     </form>
   )
 }
@@ -337,6 +469,8 @@ function FolderCard({
             </label>
             <NoticeLine notice={visibleNotice} />
           </div>
+
+          <PreviewForm folder={folder} onChange={onChange} />
 
           {folder.subfolders.length > 0 && (
             <details className="border-t border-line pt-3">

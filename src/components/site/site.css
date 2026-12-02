@@ -1828,3 +1828,107 @@ button.ng-card {
     aspect-ratio: auto;
   }
 }
+
+/* ── Player marks on the device screens: "these are videos" ── */
+.home-device {
+  position: relative;
+}
+.home-device-player {
+  position: absolute;
+  inset: var(--dev-pad);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--dev-r) - var(--dev-pad));
+  background: linear-gradient(to top, rgb(30 20 22 / 0.5), transparent 32%);
+  pointer-events: none;
+}
+.home-device-play {
+  display: grid;
+  place-items: center;
+  width: clamp(2.75rem, 6vw, 4.75rem);
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.home-device-play::before {
+  content: '';
+  width: 26%;
+  aspect-ratio: 5 / 6;
+  margin-left: 8%; /* optical centre of the triangle; physical on purpose (play always points right) */
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.home-device-track {
+  position: absolute;
+  inset-inline: clamp(0.75rem, 2.2vw, 1.75rem);
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.35);
+  direction: ltr;
+}
+.home-device-track i {
+  position: relative;
+  display: block;
+  width: 34%;
+  height: 100%;
+  border-radius: 2px;
+  background: #fff;
+}
+.home-device-track i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 0.55rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(50%, -50%);
+}
+.home-device--phone .home-device-play {
+  width: clamp(1.75rem, 3.4vw, 2.75rem);
+}
+.home-device--phone .home-device-track {
+  inset-inline: 12%;
+  bottom: 7%;
+}
+.home-device--phone .home-device-track i::after {
+  width: 0.4rem;
+}
+
+/* ── Folder preview: a silent clip that plays inside the picture (FolderPreview.tsx) ── */
+.home-card-pic {
+  position: relative;
+  display: block;
+}
+.home-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: var(--radius-soft);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s var(--ease-editorial);
+}
+.home-preview[data-playing] {
+  opacity: 1;
+}
+.home-preview-video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  transform: translate(-50%, -50%);
+}
+.home-preview-video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

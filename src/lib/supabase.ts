@@ -60,11 +60,14 @@ export interface Database {
           sort_order: number | null
           image_url: string | null
           is_visible: boolean
+          preview_video_id: string | null
+          preview_start: number | null
+          preview_enabled: boolean
           created_at: string
           updated_at: string
         }
-        Insert: { folder_name: string; subtitle?: string | null; sort_order?: number | null; image_url?: string | null; is_visible?: boolean }
-        Update: { subtitle?: string | null; sort_order?: number | null; image_url?: string | null; is_visible?: boolean }
+        Insert: { folder_name: string; subtitle?: string | null; sort_order?: number | null; image_url?: string | null; is_visible?: boolean; preview_video_id?: string | null; preview_start?: number | null; preview_enabled?: boolean }
+        Update: { subtitle?: string | null; sort_order?: number | null; image_url?: string | null; is_visible?: boolean; preview_video_id?: string | null; preview_start?: number | null; preview_enabled?: boolean }
       }
       lesson_progress: {
         Row: {

@@ -5,6 +5,7 @@ import { motion, useMotionValueEvent, useScroll } from 'motion/react'
 import { useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { ButtonLink, Chip, Placeholder, SectionHead, useEnhanced, type PlaceholderTone } from '@/components/site'
 import { LIBRARY } from '@/content/home'
+import { FolderPreview, type PreviewClip } from './FolderPreview'
 
 export type HomeFolder = {
   name: string
@@ -13,6 +14,8 @@ export type HomeFolder = {
   imageUrl: string | null
   /** CSS object-position of the image (keeps the subject in the 4:5 crop) */
   imagePosition?: string
+  /** Short silent clip that plays inside the picture, or null */
+  preview: PreviewClip | null
   /** Names of the folder's subfolders */
   topics: string[]
   lessonCount: number
@@ -147,6 +150,7 @@ export function HomeLibrary({ folders }: { folders: HomeFolder[] | null }) {
                   {list.map((f, i) => (
                     <div key={f.href} className="home-lib-frame" data-active={i === active || undefined}>
                       {frame(f, i)}
+                      <FolderPreview clip={f.preview} active={i === active} />
                     </div>
                   ))}
                 </div>
@@ -177,7 +181,10 @@ export function HomeLibrary({ folders }: { folders: HomeFolder[] | null }) {
               {list.map((f, i) => (
                 <li key={f.href} className="home-card">
                   <Link href={f.href}>
-                    {frame(f, i)}
+                    <span className="home-card-pic">
+                      {frame(f, i)}
+                      <FolderPreview clip={f.preview} />
+                    </span>
                     <span className="home-card-meta">
                       <span className="home-lib-num" dir="ltr">
                         {pad(i + 1)}

@@ -51,6 +51,7 @@ async function loadFolders(): Promise<HomeFolder[] | null> {
       subtitle: f.subtitle,
       imageUrl: f.cover?.src ?? null,
       imagePosition: f.cover?.position,
+      preview: f.preview ? { videoId: f.preview.videoId, start: f.preview.start, aspect: f.preview.aspect } : null,
       topics: f.subfolders.map((s) => s.name),
       lessonCount: f.lessons.length || f.totalVideoCount,
     }))
@@ -64,6 +65,7 @@ async function loadFolders(): Promise<HomeFolder[] | null> {
     subtitle: f.subtitle,
     imageUrl: resolveFolderCover(f.name, f.image_url)?.src ?? null,
     imagePosition: resolveFolderCover(f.name, f.image_url)?.position,
+    preview: null,
     topics: f.subfolderNames,
     lessonCount: f.totalVideoCount,
   }))
@@ -278,6 +280,12 @@ export default async function HomePage() {
                 parallax
                 sizes="(max-width: 1023px) 92vw, 70vw"
               />
+              <span className="home-device-player" aria-hidden="true">
+                <span className="home-device-play" />
+                <span className="home-device-track">
+                  <i />
+                </span>
+              </span>
             </div>
             <ScrollShift from="14%" to="-14%" className="home-device-phone" innerClassName="home-device home-device--phone">
               <Placeholder
@@ -291,6 +299,12 @@ export default async function HomePage() {
                 bare
                 sizes="(max-width: 1023px) 28vw, 15rem"
               />
+              <span className="home-device-player" aria-hidden="true">
+                <span className="home-device-play" />
+                <span className="home-device-track">
+                  <i />
+                </span>
+              </span>
             </ScrollShift>
           </Reveal>
         </div>
