@@ -240,6 +240,9 @@ export function LessonPlayer({
         })
 
         player.on('loaded', onReady)
+        // Lessons never open with subtitles on (Vimeo turns its automatic captions on by itself for
+        // some viewers). The CC button stays, so anyone who wants them can switch them on.
+        player.disableTextTrack().catch(() => {})
         player.on('error', () => {
           if (!cancelled && !playerRef.current) setFailed(true)
         })

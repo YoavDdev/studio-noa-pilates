@@ -111,6 +111,8 @@ export function FolderPreview({
           .then(() => {
             const frame = host.querySelector('iframe')
             frame?.setAttribute('tabindex', '-1')
+            // A silent preview must not show Vimeo's automatic captions over the picture.
+            player.disableTextTrack().catch(() => {})
             frame?.setAttribute('aria-hidden', 'true')
             frame?.setAttribute('title', '')
             return start > 0 ? player.setCurrentTime(start) : undefined
