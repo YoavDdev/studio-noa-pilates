@@ -58,7 +58,7 @@ export type PlanKey = 'monthly' | 'yearly'
  *   payment_failed  yes      a charge failed, PayPal is still retrying (status still ACTIVE)
  *   manual          yes      complimentary access granted here, PayPal cannot touch it
  *   cancelled       yes      cancelled, the period already paid for has not ended
- *   trial           yes      inside the 30-day trial
+ *   trial           yes      inside the trial
  *   trial_expired   no       the trial ended and she did not subscribe
  *   suspended       no       PayPal suspended the subscription after failed charges
  *   ended           no       had a subscription; it was cancelled / expired and the paid period is over

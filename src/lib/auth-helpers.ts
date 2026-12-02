@@ -73,7 +73,7 @@ export async function getCurrentAccess(): Promise<AccessState> {
   return resolveAccess(await loadCurrentProfile())
 }
 
-/** Admin; active subscription; cancelled but paid through; or trial younger than 30 days. */
+/** Admin; active subscription; cancelled but paid through; or trial younger than TRIAL_DAYS. */
 export async function hasAccessToPremiumContent(): Promise<boolean> {
   return (await getCurrentAccess()).hasAccess
 }

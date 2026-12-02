@@ -37,10 +37,14 @@ export const BRAND: { logo: string | null; logoOnDark: string | null; ringWords:
  */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://noaguralnik.co.il').replace(/\/+$/, '')
 
-/** Subscription prices in ₪. Display only — billing lives in /packages. */
+/**
+ * Subscription prices in ₪, VAT included. Display only — billing lives in /packages, and the
+ * PayPal plans must be created with exactly these amounts (the go-live checklist compares them).
+ * Launch price for a young library (decided 2026-12-02): yearly = 10 months.
+ */
 export const PRICES = {
-  monthly: 99,
-  yearly: 990,
+  monthly: 69,
+  yearly: 690,
 } as const
 
 /**

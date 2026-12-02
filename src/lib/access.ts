@@ -7,7 +7,7 @@
  * Profile fields and what they mean (see supabase/migrations/…lite_baseline.sql):
  *   is_admin / user_type='admin' / subscription_id='Admin'  → admin
  *   user_type                 'trial' (set at sign-up) | 'subscription' | 'free' | 'admin'
- *   trial_start_date          start of the 30-day trial
+ *   trial_start_date          start of the trial (TRIAL_DAYS)
  *   paypal_subscription_id    the PayPal subscription this profile is bound to
  *   subscription_id           same id while the subscription grants access, otherwise null;
  *                             'Manual' = complimentary access granted by an admin (never touched by PayPal sync)
@@ -24,7 +24,11 @@
  * All of these are written only by the server (service role) — see src/lib/paypal.ts.
  */
 
-export const TRIAL_DAYS = 30
+/**
+ * Free trial, no payment details. 7 days: the norm for small on-demand libraries, and long
+ * enough to try a few lessons without watching the whole library for free (decided 2026-12-02).
+ */
+export const TRIAL_DAYS = 7
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

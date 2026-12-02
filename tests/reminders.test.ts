@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TRIAL_DAYS } from '@/lib/access'
 import {
   trialEndDate,
   trialReminderDedupeKey,
@@ -13,11 +14,11 @@ const NOW = new Date('2026-12-02T05:00:00.000Z') // the cron hour
 const DAY = 24 * 60 * 60 * 1000
 const HOUR = 60 * 60 * 1000
 /** A trial that ends `ms` from NOW. */
-const endingIn = (ms: number) => new Date(NOW.getTime() + ms - 30 * DAY).toISOString()
+const endingIn = (ms: number) => new Date(NOW.getTime() + ms - TRIAL_DAYS * DAY).toISOString()
 
 describe('trial reminder date windows', () => {
   it('nothing while more than 5 days are left', () => {
-    expect(trialReminderKind(endingIn(30 * DAY), NOW)).toBeNull()
+    expect(trialReminderKind(endingIn(TRIAL_DAYS * DAY), NOW)).toBeNull()
     expect(trialReminderKind(endingIn(5 * DAY + HOUR), NOW)).toBeNull()
   })
 

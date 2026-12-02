@@ -104,20 +104,20 @@ describe('resolveAccess — every customer state', () => {
     expect(at({ user_type: 'subscription', subscription_id: SUB, paypal_status: 'EXPIRED' })).toEqual({ kind: 'ended', hasAccess: false })
   })
 
-  it('trial day 0 → full 30 days', () => {
+  it('trial day 0 → the full trial', () => {
     const access = at({ user_type: 'trial', trial_start_date: NOW.toISOString() })
-    expect(access).toMatchObject({ kind: 'trial', hasAccess: true, daysLeft: TRIAL_DAYS, endsAt: inDays(30) })
+    expect(access).toMatchObject({ kind: 'trial', hasAccess: true, daysLeft: TRIAL_DAYS, endsAt: inDays(TRIAL_DAYS) })
   })
 
-  it('trial day 29 → one day left', () => {
-    expect(at({ user_type: 'trial', trial_start_date: daysAgo(29) })).toMatchObject({ kind: 'trial', hasAccess: true, daysLeft: 1 })
-    // 29 days and 23 hours in: still the last day
-    expect(at({ user_type: 'trial', trial_start_date: new Date(NOW.getTime() - 30 * DAY + 3600_000).toISOString() })).toMatchObject({ hasAccess: true, daysLeft: 1 })
+  it('last trial day → one day left', () => {
+    expect(at({ user_type: 'trial', trial_start_date: daysAgo(TRIAL_DAYS - 1) })).toMatchObject({ kind: 'trial', hasAccess: true, daysLeft: 1 })
+    // one hour before the end: still the last day
+    expect(at({ user_type: 'trial', trial_start_date: new Date(NOW.getTime() - TRIAL_DAYS * DAY + 3600_000).toISOString() })).toMatchObject({ hasAccess: true, daysLeft: 1 })
   })
 
-  it('trial day 30 → expired exactly at the 30-day mark', () => {
-    expect(at({ user_type: 'trial', trial_start_date: daysAgo(30) })).toEqual({ kind: 'trial_expired', hasAccess: false })
-    expect(getTrialDaysRemaining(daysAgo(30), NOW)).toBe(0)
+  it('last trial day → expired exactly at the mark', () => {
+    expect(at({ user_type: 'trial', trial_start_date: daysAgo(TRIAL_DAYS) })).toEqual({ kind: 'trial_expired', hasAccess: false })
+    expect(getTrialDaysRemaining(daysAgo(TRIAL_DAYS), NOW)).toBe(0)
   })
 
   it('trial day 31 → expired', () => {

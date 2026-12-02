@@ -1,3 +1,4 @@
+import { TRIAL_DAYS } from '@/lib/access'
 import { describe, expect, it } from 'vitest'
 import { checkPlan } from '@/lib/billing/golive'
 import { attentionList, computeMetrics } from '@/components/admin/metrics'
@@ -65,10 +66,10 @@ describe('overview numbers', () => {
     paying('yearly'),
     user({ user_type: 'subscription', subscription_id: 'Manual' }), // complimentary: not revenue
     user({ is_admin: true }),
-    user({ user_type: 'trial', trial_start_date: iso(-28), created_at: iso(-28) }), // ends in 2 days
-    user({ user_type: 'trial', trial_start_date: iso(-3), created_at: iso(-3) }),
-    user({ user_type: 'trial', trial_start_date: iso(-40), created_at: iso(-40) }), // expired 10 days ago, did not convert
-    paying('monthly', { trial_start_date: iso(-45), created_at: iso(-45) }), // trial ended 15 days ago, converted
+    user({ user_type: 'trial', trial_start_date: iso(-(TRIAL_DAYS - 2)), created_at: iso(-(TRIAL_DAYS - 2)) }), // ends in 2 days
+    user({ user_type: 'trial', trial_start_date: iso(-1), created_at: iso(-1) }), // ends in TRIAL_DAYS - 1 days
+    user({ user_type: 'trial', trial_start_date: iso(-(TRIAL_DAYS + 10)), created_at: iso(-40) }), // expired 10 days ago, did not convert
+    paying('monthly', { trial_start_date: iso(-(TRIAL_DAYS + 15)), created_at: iso(-45) }), // trial ended 15 days ago, converted
     user({ paypal_status: 'SUSPENDED', paypal_subscription_id: 'I-BBBBBB222222', payment_failed_at: iso(-8) }),
     user({ user_type: 'subscription', subscription_id: 'I-CCCCCC333333', paypal_subscription_id: 'I-CCCCCC333333', paypal_status: 'CANCELLED', current_period_end: iso(6), cancellation_date: iso(-4) }),
   ]
@@ -80,13 +81,13 @@ describe('overview numbers', () => {
     expect(m.payingYearly).toBe(1)
     expect(m.mrr).toBe(Math.round(3 * PRICES.monthly + PRICES.yearly / 12))
     expect(m.byStatus).toMatchObject({ paying: 3, payment_failed: 1, manual: 1, admin: 1, trial: 2, trial_expired: 1, suspended: 1, cancelled: 1 })
-    expect(m.signups7).toBe(1)
+    expect(m.signups7).toBe(2)
     expect(m.signups30).toBe(2)
     expect(m.trialsEnded30).toBe(2)
     expect(m.trialsConverted30).toBe(1)
     expect(m.conversionRate).toBe(0.5)
     expect(m.churned30).toBe(1)
-    expect(m.trialsEndingWeek).toBe(1)
+    expect(m.trialsEndingWeek).toBe(2) // with a 7-day trial every running trial ends within the week
   })
 
   it('needs-attention: failed payments first, then suspended, then trials ending within 3 days', () => {
