@@ -97,6 +97,7 @@ export function FolderPreview({
         const player = new Player(host, {
           id: Number(videoId),
           controls: false,
+          vimeo_logo: false,
           muted: true,
           autoplay: false,
           loop: false,

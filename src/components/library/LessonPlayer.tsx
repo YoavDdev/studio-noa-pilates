@@ -230,6 +230,7 @@ export function LessonPlayer({
           title: false,
           byline: false,
           portrait: false,
+          vimeo_logo: false,
           dnt: true,
           color: PLAYER_COLOR,
           playsinline: true,

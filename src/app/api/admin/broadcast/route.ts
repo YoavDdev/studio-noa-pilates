@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { AUDIENCE_USER_TYPES } from '@/components/admin/model'
 import { isMissingSchema } from '@/components/admin/server'
 import { sendNewsletter } from '@/lib/email'
+import { createAdminClient, isAdminClientConfigured } from '@/lib/supabase/admin'
 import { jsonError, logFailure, parseJson, requireAdmin } from '../_lib/guard'
 
 export const dynamic = 'force-dynamic'
@@ -26,6 +27,28 @@ const bodySchema = z
 
 type DeliveryStatus = 'sent' | 'failed' | 'skipped' | 'not_opted_in'
 type Recipient = { id: string; email: string | null; full_name: string | null; marketing_opt_in?: boolean | null }
+
+/**
+ * Ids (out of `ids`) whose e-mail address was confirmed by its owner. null when it cannot be
+ * checked (no service role) — the caller then sends as before rather than to nobody.
+ */
+async function confirmedUserIds(ids: string[]): Promise<Set<string> | null> {
+  if (!isAdminClientConfigured()) return null
+  try {
+    const wanted = new Set(ids)
+    const confirmed = new Set<string>()
+    const admin = createAdminClient()
+    for (let page = 1; page <= 10; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
+      if (error) return null
+      for (const u of data.users) if (wanted.has(u.id) && u.email_confirmed_at) confirmed.add(u.id)
+      if (data.users.length < 1000) break
+    }
+    return confirmed
+  } catch {
+    return null
+  }
+}
 
 // The newsletter / system message: one message to a group or to chosen customers — by e-mail,
 // as an in-site message (the bell), or both. Answers with one result per recipient.
@@ -69,7 +92,10 @@ export async function POST(request: Request) {
     }
 
     if (wantsEmail) {
-      emailStatus = (await sendNewsletter(recipients, { subject, body })).results
+      // Marketing mail goes only to addresses their owner has confirmed (anyone can sign up with someone else's).
+      const confirmed = await confirmedUserIds(recipients.map((r) => r.id))
+      emailStatus = (await sendNewsletter(confirmed ? recipients.filter((r) => confirmed.has(r.id)) : recipients, { subject, body })).results
+      if (confirmed) for (const r of recipients) if (!confirmed.has(r.id)) emailStatus.set(r.id, 'skipped')
     }
 
     const results = recipients.map((r) => ({
