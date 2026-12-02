@@ -533,18 +533,20 @@
   .home-lib-list {
     display: flex;
     flex-direction: column;
-    font-size: min(3.4vw, calc((100vh - 19rem) / (var(--n) * 1.25)));
+    /* capped in rem: the wrapper stops growing at --container-site, so a vw-only size
+       overflowed the column on wide (2K+) screens. +2 rows of headroom for names that wrap. */
+    font-size: min(2.5rem, 3.1vw, calc((100vh - 19rem) / ((var(--n) + 2) * 1.7)));
     border-top: 1px solid var(--color-line-dark);
     padding-top: 0.3em;
   }
   .home-lib-list a {
     display: flex;
     align-items: baseline;
-    gap: 1.25rem;
+    gap: 1rem;
     font-family: var(--font-display);
     font-weight: var(--weight-display);
     font-size: 1em;
-    line-height: 1.2;
+    line-height: 1.7;
     letter-spacing: -0.03em;
     opacity: 0.42;
     transition:
@@ -568,7 +570,7 @@
   }
   .home-lib-frames {
     position: relative;
-    height: min(60vh, 40vw);
+    height: min(60vh, 40vw, 36rem); /* rem cap: keeps picture + caption inside the wrapper on 2K+ */
     aspect-ratio: 4 / 5;
     overflow: hidden;
     outline: 1px solid var(--color-line-dark);
@@ -593,7 +595,7 @@
   .home-lib-side {
     display: flex;
     flex-direction: column;
-    min-width: 13rem;
+    min-width: clamp(9.5rem, 14vw, 13rem);
     max-width: 20rem;
   }
   .home-lib-counter {
@@ -652,6 +654,11 @@
   }
   [dir='ltr'] .home-lib-progress span {
     transform-origin: 0 50%;
+  }
+}
+@media (min-width: 1440px) and (min-height: 680px) {
+  html[data-motion='on'] .home-lib[data-pin] .home-lib-body {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
   }
 }
 
