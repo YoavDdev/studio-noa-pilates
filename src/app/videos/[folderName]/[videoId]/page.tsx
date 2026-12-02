@@ -4,11 +4,11 @@
 // the paywall panel and no Vimeo data at all.
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { ButtonLink, Chip, PageShell, Rail, Section, formatLessonDuration } from '@/components/site'
+import { ButtonLink, CheckIcon, Chip, PageShell, Rail, Section, formatLessonDuration } from '@/components/site'
 import { BackLink } from '@/components/library/BackLink'
 import { lessonsLabel, safeDecode } from '@/components/library/format'
 import { LessonPlayer } from '@/components/library/LessonPlayer'
-import { LibraryLessonCard } from '@/components/library/LibraryLessonCard'
+import { LibraryLessonCard, toCardLesson } from '@/components/library/LibraryLessonCard'
 import { LibraryNotice } from '@/components/library/LibraryNotice'
 import { Paywall } from '@/components/library/Paywall'
 import { getViewer } from '@/components/library/viewer'
@@ -18,6 +18,7 @@ import { getProgressForUser, toProgressMap } from '@/lib/progress'
 
 interface Props {
   params: Promise<{ folderName: string; videoId: string }>
+  searchParams: Promise<{ play?: string | string[] }>
 }
 
 const NEXT_SIZE = 10
@@ -37,14 +38,29 @@ function nextLessons(lessons: LibraryLesson[], current: LibraryLesson): LibraryL
   return [...same, ...other].slice(0, NEXT_SIZE)
 }
 
+/** The lesson before this one in the same order "next" follows (so prev/next are symmetric). */
+function previousLesson(lessons: LibraryLesson[], current: LibraryLesson): LibraryLesson | null {
+  const same = lessons.filter((l) => l.category === current.category)
+  const index = same.findIndex((l) => l.id === current.id)
+  return index > 0 ? same[index - 1] : null
+}
+
+/** The lesson after this one: the following lesson of the same subfolder, else the first of the rest of the folder. */
+function followingLesson(lessons: LibraryLesson[], current: LibraryLesson): LibraryLesson | null {
+  const same = lessons.filter((l) => l.category === current.category)
+  const index = same.findIndex((l) => l.id === current.id)
+  if (index !== -1 && index < same.length - 1) return same[index + 1]
+  return lessons.find((l) => l.category !== current.category) ?? null
+}
+
 function uploadDate(iso: string): string | null {
   const date = new Date(iso)
   if (!iso || Number.isNaN(date.getTime())) return null
   return date.toLocaleDateString('he-IL', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jerusalem' })
 }
 
-export default async function LessonPage({ params }: Props) {
-  const { folderName, videoId } = await params
+export default async function LessonPage({ params, searchParams }: Props) {
+  const [{ folderName, videoId }, { play }] = await Promise.all([params, searchParams])
   const name = safeDecode(folderName)
   if (!name || !/^\d{1,20}$/.test(videoId)) notFound()
 
@@ -92,7 +108,11 @@ export default async function LessonPage({ params }: Props) {
   const progress = toProgressMap(rows)
   const saved = rows.find((row) => row.vimeoId === lesson.id)
   const upNext = nextLessons(folder.lessons, lesson)
+  const prev = previousLesson(folder.lessons, lesson)
+  const next = followingLesson(folder.lessons, lesson)
   const uploaded = uploadDate(lesson.createdAt)
+  const place = lesson.category ? `${folder.name} · ${lesson.category}` : folder.name
+  const done = progress[lesson.id]?.completed === true
 
   return (
     <PageShell width="full" flush>
@@ -100,6 +120,13 @@ export default async function LessonPage({ params }: Props) {
         key={lesson.id}
         vimeoId={lesson.id}
         title={lesson.title}
+        label={place}
+        poster={lesson.poster ?? lesson.thumbnail}
+        width={lesson.width}
+        height={lesson.height}
+        autoStart={(Array.isArray(play) ? play[0] : play) === '1'}
+        prev={prev ? { href: prev.href, title: prev.title } : null}
+        next={next ? { href: next.href, title: next.title, thumbnail: next.thumbnail, duration: next.duration } : null}
         backHref={folder.href}
         backLabel={backLabel}
         durationSeconds={lesson.duration}
@@ -109,11 +136,17 @@ export default async function LessonPage({ params }: Props) {
 
       <Section width="content" size="compact">
         <header className="lib-lesson-head">
-          <p className="type-label">{lesson.category ? `${folder.name} · ${lesson.category}` : folder.name}</p>
+          <p className="type-label">{place}</p>
           <h1 className="type-h1">{lesson.title}</h1>
           <div className="lib-lesson-meta">
             {lesson.duration > 0 && <Chip tone="solid">{formatLessonDuration(lesson.duration)}</Chip>}
             {lesson.category && <Chip>{lesson.category}</Chip>}
+            {done && (
+              <Chip tone="gold" className="lib-done">
+                <CheckIcon size={12} />
+                הושלם
+              </Chip>
+            )}
             {uploaded && <span className="lib-lesson-date">עלה ב־{uploaded}</span>}
           </div>
         </header>
@@ -123,7 +156,8 @@ export default async function LessonPage({ params }: Props) {
       {upNext.length > 0 && (
         <Section tone="paper" width="full" size="compact" label={`עוד שיעורים ב${folder.name}`}>
           <Rail
-            title={`עוד ב${folder.name}`}
+            title="הלאה מכאן"
+            eyebrow={`עוד ב${folder.name}`}
             count={lessonsLabel(folder.lessons.length)}
             href={folder.href}
             hrefLabel="לכל השיעורים"
@@ -131,7 +165,7 @@ export default async function LessonPage({ params }: Props) {
             {upNext.map((item, i) => (
               <LibraryLessonCard
                 key={item.id}
-                lesson={item}
+                lesson={toCardLesson(item)}
                 progress={progress[item.id]}
                 label={item.category}
                 seed={i}

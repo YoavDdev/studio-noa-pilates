@@ -421,6 +421,8 @@
 }
 .home-lib-title {
   font-size: clamp(2rem, 3.2vw, 3rem);
+  /* Below ~40px thin type goes one step up (docs/design-system.md §1). */
+  font-weight: var(--weight-heading);
   max-width: 16ch;
 }
 .home-lib-body {

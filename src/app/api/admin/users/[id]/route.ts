@@ -1,12 +1,9 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import {
-  ADMIN_USER_COLUMNS,
-  MANUAL_SUBSCRIPTION_ID,
-  isPayPalManaged,
-  userStatus,
-  type AdminUser,
-} from '@/components/admin/model'
+import { MANUAL_SUBSCRIPTION_ID, isPayPalManaged, userStatus, type AdminUser } from '@/components/admin/model'
+import { loadUser } from '@/components/admin/server'
+import { recordBillingEvent } from '@/lib/billing/events'
+import { sendEmail } from '@/lib/email'
 import { jsonError, logFailure, parseJson, requireAdmin } from '../../_lib/guard'
 
 export const dynamic = 'force-dynamic'
@@ -20,8 +17,6 @@ const bodySchema = z.object({
 })
 
 type Action = z.infer<typeof bodySchema>['action']
-
-const INACTIVE_PAYPAL = ['CANCELLED', 'SUSPENDED', 'EXPIRED']
 
 /** Decides what to write, or why not. Runs on the server against the row as it is now. */
 function planUpdate(action: Action, target: AdminUser, isSelf: boolean): { update: Partial<AdminUser> } | { refuse: string } {
@@ -37,9 +32,8 @@ function planUpdate(action: Action, target: AdminUser, isSelf: boolean): { updat
         subscription_id: MANUAL_SUBSCRIPTION_ID,
         subscription_start_date: now.toISOString(),
       }
-      // A stale "cancelled / suspended / expired" PayPal status would keep the access rules
-      // (src/lib/access.ts) from treating her as a subscriber, so it is cleared with the grant.
-      if (target.paypal_status && INACTIVE_PAYPAL.includes(target.paypal_status)) update.paypal_status = null
+      // The 'Manual' marker wins over any PayPal status in src/lib/access.ts and is never touched by
+      // the PayPal sync, so the PayPal columns are left as they are (they stay true to PayPal).
       if (userStatus({ ...target, ...update }, now.getTime()) !== 'manual') return { refuse: 'לא ניתן להעניק גישה למשתמשת הזו' }
       return { update }
     }
@@ -71,33 +65,45 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!guard.ok) return guard.response
 
   const { id } = await context.params
-  if (!idSchema.safeParse(id).success) return jsonError('מזהה משתמשת לא תקין', 400)
+  if (!idSchema.safeParse(id).success) return jsonError('מזהה לקוחה לא תקין', 400)
 
   const body = await parseJson(request, bodySchema)
   if (!body.ok) return body.response
 
   try {
-    const { data: target, error: readError } = await guard.supabase
-      .from('profiles')
-      .select(ADMIN_USER_COLUMNS)
-      .eq('id', id)
-      .maybeSingle()
-    if (readError) throw readError
-    if (!target) return jsonError('המשתמשת לא נמצאה', 404)
+    const loaded = await loadUser(id, guard.supabase)
+    if (loaded === null) return jsonError('השינוי לא נשמר. נסי שוב', 500)
+    if (!loaded) return jsonError('הלקוחה לא נמצאה', 404)
+    const target = loaded.user
 
-    const plan = planUpdate(body.data.action, target as unknown as AdminUser, id === guard.userId)
+    const plan = planUpdate(body.data.action, target, id === guard.userId)
     if ('refuse' in plan) return jsonError(plan.refuse, 409)
 
-    const { data: updated, error: writeError } = await guard.supabase
-      .from('profiles')
-      .update(plan.update)
-      .eq('id', id)
-      .select(ADMIN_USER_COLUMNS)
-      .maybeSingle()
+    const { data: written, error: writeError } = await guard.supabase.from('profiles').update(plan.update).eq('id', id).select('id')
     if (writeError) throw writeError
-    if (!updated) return jsonError('השינוי לא נשמר. נסי שוב', 500)
+    if (!written || written.length === 0) return jsonError('השינוי לא נשמר. נסי שוב', 500)
 
-    return NextResponse.json({ user: updated })
+    const fresh = await loadUser(id, guard.supabase)
+    const user = fresh ? fresh.user : ({ ...target, ...plan.update } as AdminUser)
+
+    // Ledger entry + (for a grant) a note to the customer. Both are fail-soft.
+    await recordBillingEvent({
+      userId: id,
+      subscriptionId: target.paypal_subscription_id,
+      eventType: `ADMIN.${body.data.action.toUpperCase()}`,
+      raw: { by: guard.userId },
+    })
+    if (body.data.action === 'grant_access' && target.email) {
+      await sendEmail({
+        template: 'manual_access_granted',
+        to: target.email,
+        userId: id,
+        dedupeKey: `manual_access_granted:${id}:${new Date().toISOString().slice(0, 10)}`,
+        data: { name: target.full_name },
+      })
+    }
+
+    return NextResponse.json({ user })
   } catch (error) {
     logFailure('users PATCH', error)
     return jsonError('השינוי לא נשמר. נסי שוב', 500)

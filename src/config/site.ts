@@ -13,6 +13,12 @@ export const SITE = {
   strap: 'Contrology · Flystick · Movement · Breath',
 } as const
 
+/**
+ * Public origin of the site, no trailing slash. Used for canonical / Open Graph URLs,
+ * robots.txt, the sitemap and the links inside e-mails. Set NEXT_PUBLIC_SITE_URL in production.
+ */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://noaguralnik.co.il').replace(/\/+$/, '')
+
 /** Subscription prices in ₪. Display only — billing lives in /packages. */
 export const PRICES = {
   monthly: 99,
@@ -33,7 +39,56 @@ export const CONTACT: {
   /** Full profile URL, e.g. 'https://www.instagram.com/…' */
   instagram: string | null
 } = {
-  email: null, // TODO(noa): public contact e-mail
+  email: 'guralnikn@gmail.com',
   whatsapp: null, // TODO(noa): WhatsApp number
   instagram: null, // TODO(noa): Instagram profile URL
+}
+
+/**
+ * Legal / trust layer — read by /terms, /privacy, /health, /accessibility, /cancel,
+ * the registration consent and the pre-purchase disclosure.
+ *
+ * LEGAL_VERSION is the "last updated" date of the four documents (ISO, yyyy-mm-dd).
+ * Bump it whenever the wording of any of them changes in substance: it is shown on
+ * every document and stored with each new account as `terms_version`.
+ *
+ * NOTE: the documents were written in good faith from Israeli law and common
+ * practice. They have NOT been reviewed by a lawyer.
+ */
+export const LEGAL_VERSION = '2026-12-02'
+
+/**
+ * Business identity shown in the legal documents. While a value is `null` the
+ * pages render "פרטים יעודכנו" instead — nothing fake is shown.
+ * The Consumer Protection Law (s.14ג) expects name, ID number and address to be
+ * disclosed in a distance sale, so these should be filled before selling.
+ */
+export const LEGAL: {
+  /** Trading / legal name of the seller as it appears on invoices */
+  businessName: string | null
+  /** ח.פ / ע.מ / עוסק פטור number */
+  businessId: string | null
+  /** 'עוסק מורשה' | 'עוסק פטור' | 'חברה בע״מ' … */
+  businessType: string | null
+  /** Postal address (also the address for cancellation by registered mail) */
+  address: string | null
+  /** Phone for service, cancellation and accessibility requests, as displayed, e.g. '050-1234567' */
+  phone: string | null
+  /** Address customers write to — service, cancellation, privacy requests */
+  email: string | null
+  /** Who handles accessibility requests (a formal coordinator is only mandatory from 25 employees) */
+  accessibilityContactName: string | null
+  accessibilityEmail: string | null
+  /** Whether displayed prices include VAT. null = unknown → the text says "כולל מע״מ, ככל שהוא חל" */
+  pricesIncludeVat: boolean | null
+} = {
+  businessName: 'נועה גורלניק', // TODO(noa): confirm the name as registered with the tax authority
+  businessId: null, // TODO(noa): ח.פ / ע.מ number
+  businessType: null, // TODO(noa): עוסק מורשה / עוסק פטור / חברה
+  address: null, // TODO(noa): business address
+  phone: null, // TODO(noa): phone number for service and cancellation
+  email: 'guralnikn@gmail.com',
+  accessibilityContactName: 'נועה גורלניק', // TODO(noa): confirm who answers accessibility requests
+  accessibilityEmail: 'guralnikn@gmail.com',
+  pricesIncludeVat: null, // TODO(noa): true for עוסק מורשה, false/irrelevant for עוסק פטור
 }

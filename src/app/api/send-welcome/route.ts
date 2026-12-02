@@ -8,6 +8,10 @@ const NEW_ACCOUNT_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
 /**
  * POST /api/send-welcome — sends the welcome e-mail once per new account.
  * Called by AuthContext the first time a fresh profile is loaded; safe to call repeatedly.
+ *
+ * Two locks: the `has_seen_welcome_message` flag (it is what makes AuthContext stop asking,
+ * and it works before the e-mail log exists) and the `welcome:<user id>` dedupe key in
+ * email_log, which is the real send-once guarantee.
  */
 export async function POST() {
   const supabase = await createClient()
@@ -34,6 +38,6 @@ export async function POST() {
     return NextResponse.json({ skipped: true })
   }
 
-  const sent = await sendWelcomeEmail(user.email, profile.full_name || '')
+  const sent = await sendWelcomeEmail(user.email, profile.full_name || '', user.id)
   return NextResponse.json({ success: true, sent })
 }

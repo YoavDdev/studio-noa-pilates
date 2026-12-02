@@ -221,12 +221,70 @@
 }
 
 /* ── Lesson grid + filters ─────────────────────────────────────── */
+.lib-controls {
+  display: grid;
+  gap: 1rem;
+  padding-bottom: clamp(1.25rem, 2.5vw, 1.75rem);
+  border-bottom: 1px solid var(--color-line);
+}
+.lib-controls:empty {
+  display: none;
+}
 .lib-filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
-  padding-bottom: clamp(1.25rem, 2.5vw, 1.75rem);
-  border-bottom: 1px solid var(--color-line);
+}
+/* phone: one swipeable row instead of a tall stack of chips */
+@media (max-width: 639px) {
+  .lib-filters {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--spacing-gutter));
+    padding-inline: var(--spacing-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lib-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .lib-filters > * {
+    flex: none;
+  }
+  .lib-filters .ng-chip {
+    min-height: 2.75rem;
+  }
+}
+.lib-filters-label {
+  margin-inline-end: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.lib-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+}
+.lib-controls-row > .lib-filters {
+  min-width: 0;
+  max-width: 100%;
+}
+.lib-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline-start: auto;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.lib-sort .ng-input {
+  width: auto;
+  min-height: 2.75rem;
+  padding-block: 0.45rem;
+  font-size: 0.9375rem;
 }
 .lib-chip-n {
   margin-inline-start: 0.35rem;
@@ -271,6 +329,134 @@
   gap: 0.3rem;
 }
 
+.lib-left {
+  align-self: center;
+  font-size: 0.8125rem;
+  color: var(--label-color, var(--color-muted));
+}
+
+/* ── A small sense of journey (library home) ───────────────────── */
+.lib-journey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem clamp(1.5rem, 4vw, 3.5rem);
+  margin-block: clamp(1.5rem, 3vw, 2.25rem) clamp(1.5rem, 3vw, 2.5rem);
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+}
+.lib-journey div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.lib-journey dt {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1;
+  color: var(--color-wood);
+}
+.lib-journey dd {
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+
+/* ── Skeletons (loading.tsx) ───────────────────────────────────── */
+.lib-sk {
+  display: block;
+  background: var(--color-paper);
+  animation: lib-sk 1.6s ease-in-out infinite;
+}
+[data-tone='paper'] .lib-sk {
+  background: var(--color-line);
+}
+.lib-sk--dark {
+  background: rgb(245 239 230 / 0.12);
+}
+@keyframes lib-sk {
+  50% {
+    opacity: 0.55;
+  }
+}
+.lib-sk-card {
+  display: grid;
+  gap: 0.6rem;
+}
+.lib-sk-media {
+  aspect-ratio: 16 / 9;
+  margin-bottom: 0.4rem;
+}
+.lib-sk-card--tile {
+  flex: 1;
+}
+.lib-sk-media[data-span='7'] {
+  aspect-ratio: 7 / 4;
+}
+.lib-sk-media[data-span='5'] {
+  aspect-ratio: 5 / 4;
+}
+.lib-sk-media[data-span='4'] {
+  aspect-ratio: 4 / 3;
+}
+@media (max-width: 767px) {
+  .lib-sk-card--tile .lib-sk-media {
+    aspect-ratio: 16 / 10;
+  }
+}
+.lib-sk-line {
+  height: 0.8rem;
+  width: 60%;
+}
+.lib-sk-line[data-w='20'] {
+  width: 20%;
+}
+.lib-sk-line[data-w='40'] {
+  width: 40%;
+}
+.lib-sk-line[data-w='80'] {
+  width: 80%;
+}
+.lib-sk-line--title {
+  height: 1.4rem;
+}
+.lib-sk-line--h1 {
+  height: clamp(2.25rem, 5vw, 3.75rem);
+}
+.lib-sk-title {
+  display: inline-block;
+  width: min(60vw, 18rem);
+  height: 0.8em;
+}
+.lib-sk-chips {
+  display: flex;
+  gap: 0.5rem;
+  padding-bottom: clamp(1.25rem, 2.5vw, 1.75rem);
+  margin-bottom: clamp(3.25rem, 6vw, 4.5rem);
+  border-bottom: 1px solid var(--color-line);
+  overflow: hidden;
+}
+.lib-sk-chip {
+  flex: none;
+  width: 5.5rem;
+  height: 2.5rem;
+}
+.lib-sk-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(74vw, 21rem);
+  gap: 1.25rem;
+  overflow: hidden;
+}
+.lib-sk-stage {
+  animation: lib-sk 1.6s ease-in-out infinite;
+  background: rgb(245 239 230 / 0.08);
+}
+.lib-sk-lessonhead {
+  display: grid;
+  gap: 1rem;
+  padding-block: clamp(2.5rem, 5.5vw, 5.5rem);
+}
+
 /* ── Empty / error notice ──────────────────────────────────────── */
 .lib-notice {
   display: grid;
@@ -298,21 +484,53 @@
 
 /* ── Player stage (dark band) ──────────────────────────────────── */
 .lib-stage {
-  background: var(--color-ink);
+  background: var(--color-ink) var(--grain-light);
 }
 .lib-stage-inner {
-  padding-block: clamp(1rem, 2.5vw, 2rem) clamp(1rem, 2vw, 1.5rem);
+  /* phone: the frame runs edge to edge */
+  padding-block: 0 clamp(1rem, 2vw, 1.5rem);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 .lib-player {
+  /* --ar: the video's own width / height (set inline). The frame is as large
+     as fits while all of it stays on screen under the header, with room for
+     the bar below — so a vertical lesson is letterboxed by the dark stage
+     instead of being cropped or overflowing. */
+  --ar: 1.7778;
+  --stage-h: calc(100svh - var(--spacing-header) - 9.5rem);
   position: relative;
-  /* as wide as fits while the whole 16:9 frame stays on screen under the header */
-  width: min(100%, max(18rem, calc((100svh - var(--spacing-header) - 11rem) * 16 / 9)));
+  width: min(100%, max(15rem, calc(var(--stage-h) * var(--ar))));
   margin-inline: auto;
-  aspect-ratio: 16 / 9;
-  background: #000;
-  border: 1px solid var(--color-line-dark);
+  aspect-ratio: var(--ar);
+  overflow: hidden;
+  background: #0d0a08;
+  container-type: inline-size;
+}
+@media (min-width: 640px) {
+  .lib-stage-inner {
+    padding-block-start: clamp(1rem, 2.5vw, 2rem);
+    padding-inline: max(var(--spacing-gutter), env(safe-area-inset-left, 0px))
+      max(var(--spacing-gutter), env(safe-area-inset-right, 0px));
+  }
+  .lib-stage-inner > .ng-wrap {
+    padding-inline: 0;
+  }
+  .lib-player {
+    outline: 1px solid var(--color-line-dark);
+    outline-offset: -1px;
+  }
+}
+/* phone held sideways: give the frame the whole height; the bar scrolls below */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lib-stage-inner {
+    padding-block-start: 0;
+  }
+  .lib-player {
+    --stage-h: calc(100svh - var(--spacing-header));
+  }
 }
 .lib-player-frame,
+.lib-player-embed,
 .lib-player-frame iframe {
   position: absolute;
   inset: 0;
@@ -323,36 +541,441 @@
 .lib-player-note {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: grid;
   place-items: center;
   padding: 1.5rem;
   text-align: center;
+  background: var(--color-ink);
   color: var(--color-on-dark-muted);
-  pointer-events: none;
 }
+
+/* Poster: still + title + one large control, until the lesson starts */
+.lib-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  padding: clamp(1rem, 3vw, 2.25rem);
+  background: #0d0a08;
+  color: var(--color-on-dark);
+}
+.lib-poster-img {
+  object-fit: cover;
+}
+.lib-poster-scrim {
+  position: absolute;
+  inset: 0;
+  /* legibility only: darker toward the bottom where the text sits */
+  background: linear-gradient(to top, rgb(13 10 8 / 0.88) 0%, rgb(13 10 8 / 0.5) 38%, rgb(13 10 8 / 0.18) 70%, rgb(13 10 8 / 0.3) 100%);
+}
+.lib-poster-text,
+.lib-poster-actions,
+.lib-poster-wait {
+  position: relative;
+  z-index: 1;
+}
+.lib-poster-text {
+  display: grid;
+  justify-items: start;
+  align-self: end;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.lib-poster-label {
+  font-size: 0.75rem;
+  font-weight: var(--weight-label);
+  letter-spacing: 0.14em;
+  color: var(--color-on-dark-muted);
+}
+.lib-poster-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 24ch;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-size: clamp(1.25rem, 4.6cqi, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+@media (min-width: 1024px) {
+  .lib-poster-title {
+    font-weight: var(--weight-display);
+  }
+}
+.lib-poster-time {
+  font-size: 0.875rem;
+  color: var(--color-on-dark-muted);
+}
+.lib-poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+.lib-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.5rem;
+  padding-inline-end: 0.5rem;
+  color: var(--color-on-dark);
+  font-size: 1rem;
+  font-weight: var(--weight-label);
+  text-align: start;
+  cursor: pointer;
+}
+/* the whole frame starts the lesson, not only the disc */
+.lib-play::before {
+  content: '';
+  position: absolute;
+  inset: -100vmax;
+}
+.lib-play-disc {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(3.5rem, 9vw, 4.75rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  transition: transform 0.6s var(--ease-editorial);
+}
+.lib-play-disc svg {
+  margin-inline-start: -0.15rem; /* optical centre of the triangle */
+}
+.lib-play-label {
+  position: relative;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s;
+}
+.lib-play:hover .lib-play-disc {
+  transform: scale(1.06);
+}
+.lib-play:hover .lib-play-label,
+.lib-play:focus-visible .lib-play-label {
+  border-bottom-color: var(--color-gold);
+}
+.lib-play:focus-visible {
+  outline: none;
+}
+.lib-play:focus-visible .lib-play-disc {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+}
+.lib-restart {
+  position: relative;
+  z-index: 1;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgb(245 239 230 / 0.55);
+  color: var(--color-on-dark);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-label);
+  cursor: pointer;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.lib-restart:hover {
+  background: var(--color-on-dark);
+  color: var(--color-ink);
+}
+.lib-poster-wait {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  color: var(--color-on-dark);
+}
+.lib-poster-pulse {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--color-gold);
+  animation: lib-pulse 1.4s ease-in-out infinite;
+}
+@keyframes lib-pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+/* small frames (phone, 16:9 ≈ 210px tall): keep only what fits */
+@media (max-width: 639px) {
+  .lib-poster {
+    gap: 0.5rem;
+    padding: 0.9rem 1rem;
+  }
+  .lib-player:not([data-vertical]) .lib-poster-label,
+  .lib-player:not([data-vertical]) .lib-poster-time {
+    display: none;
+  }
+  .lib-poster-title {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    max-width: none;
+  }
+  .lib-play {
+    min-height: 3rem;
+    font-size: 0.9375rem;
+  }
+  .lib-play-disc {
+    width: 3rem;
+  }
+}
+
+/* Next lesson, after this one ends */
+.lib-upnext {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: rgb(13 10 8 / 0.92);
+  color: var(--color-on-dark);
+}
+.lib-upnext-close {
+  position: absolute;
+  top: 0.5rem;
+  inset-inline-end: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-on-dark);
+  cursor: pointer;
+}
+.lib-upnext-label {
+  font-size: 0.8125rem;
+  font-weight: var(--weight-label);
+  letter-spacing: 0.08em;
+  color: var(--color-gold);
+}
+.lib-upnext-title {
+  max-width: 26ch;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-size: clamp(1.25rem, 4cqi, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+.lib-upnext-time {
+  font-size: 0.875rem;
+  color: var(--color-on-dark-muted);
+}
+.lib-upnext-bar {
+  width: min(100%, 18rem);
+  height: 2px;
+  margin-block: 0.6rem 0.4rem;
+  background: var(--color-line-dark);
+}
+.lib-upnext-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-gold);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 100% 50%;
+}
+[dir='ltr'] .lib-upnext-bar span {
+  transform-origin: 0 50%;
+}
+.lib-upnext-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* Bar under the frame */
 .lib-stage-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  margin-top: clamp(0.9rem, 2vw, 1.25rem);
+  gap: 0.5rem 1.5rem;
+  margin-top: clamp(0.75rem, 2vw, 1.25rem);
+}
+.lib-stage-nav {
+  display: flex;
+  gap: 0.25rem;
+}
+.lib-stage-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: var(--weight-label);
+  color: var(--color-on-dark);
+  border: 1px solid var(--color-line-dark);
+  transition: border-color 0.3s;
+}
+.lib-stage-step:hover {
+  border-color: var(--color-gold);
 }
 .lib-stage-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.25rem;
+  gap: 0.5rem 1.25rem;
   margin-inline-start: auto;
 }
 .lib-stage-status {
   font-size: 0.8125rem;
   color: var(--color-on-dark-muted);
 }
+.lib-stage-status:empty {
+  display: none;
+}
+.lib-complete {
+  min-height: 2.75rem;
+}
 .lib-complete > span {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+}
+@media (max-width: 479px) {
+  .lib-stage-bar .lib-back {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    border-bottom: 0;
+    padding-block: 0.6rem;
+  }
+}
+
+/* Keyboard shortcuts — only where there is a keyboard */
+.lib-keys {
+  display: none;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-on-dark-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lib-keys {
+    display: block;
+  }
+}
+.lib-keys summary {
+  display: inline-block;
+  padding-block: 0.25rem;
+  cursor: pointer;
+  list-style: none;
+  border-bottom: 1px solid var(--color-line-dark);
+}
+.lib-keys summary::-webkit-details-marker {
+  display: none;
+}
+.lib-keys dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 0.75rem;
+}
+.lib-keys dl div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.lib-keys kbd {
+  display: inline-block;
+  min-width: 1.75rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--color-line-dark);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--color-on-dark);
+}
+
+/* Dock: the lesson keeps playing while the page is scrolled */
+.lib-dock {
+  position: fixed;
+  z-index: 45;
+  inset-inline: 0;
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--color-line-dark);
+  transform: translateY(101%);
+  visibility: hidden;
+  transition:
+    transform 0.5s var(--ease-editorial),
+    visibility 0s 0.5s;
+}
+.lib-dock[data-show] {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 0.5s var(--ease-editorial),
+    visibility 0s;
+}
+.lib-dock-bar {
+  position: absolute;
+  inset-inline: 0;
+  top: -1px;
+  height: 2px;
+}
+.lib-dock-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-gold);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 100% 50%;
+}
+[dir='ltr'] .lib-dock-bar span {
+  transform-origin: 0 50%;
+}
+.lib-dock-in {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.75rem;
+}
+.lib-dock-play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.lib-pause-icon {
+  display: flex;
+  gap: 4px;
+}
+.lib-pause-icon i {
+  width: 3px;
+  height: 14px;
+  background: currentColor;
+}
+.lib-dock-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lib-dock-back {
+  flex: none;
 }
 
 /* ── Lesson info ───────────────────────────────────────────────── */
@@ -379,6 +1002,55 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
   color: var(--color-ink-soft);
+}
+
+/* ── One-time consent dialog (ConsentGate) ─────────────────────── */
+.lib-consent {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-ink);
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+.lib-consent::backdrop {
+  background: rgb(26 20 16 / 0.72);
+}
+.lib-consent form {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+}
+.lib-consent-text {
+  color: var(--color-ink-soft);
+}
+.lib-consent .legal-check input[type='checkbox'] {
+  /* comfortable tap target without growing the box itself */
+  outline-offset: 3px;
+}
+
+/* ── Health note under the player ──────────────────────────────── */
+.lib-health {
+  max-width: 62ch;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--color-on-dark-muted);
+}
+.lib-health a {
+  color: var(--color-on-dark);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.lib-health a:hover {
+  color: var(--color-gold);
+}
+.lib-stage-note {
+  margin-top: clamp(0.75rem, 2vw, 1.1rem);
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line-dark);
 }
 
 /* ── Paywall ───────────────────────────────────────────────────── */
@@ -409,6 +1081,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lib-sk,
+  .lib-sk-stage,
+  .lib-poster-pulse {
+    animation: none;
+  }
+  .lib-dock,
+  .lib-play-disc {
+    transition: none;
+  }
   .lib-tile .ng-ph-layer,
   .lib-tile-name::after,
   .lib-tile-foot .ng-arrow {

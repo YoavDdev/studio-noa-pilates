@@ -4,9 +4,8 @@ import './globals.css'
 import './error-suppression'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { Toaster } from 'react-hot-toast'
-import ChromeGate from '@/components/ChromeGate'
 import { MotionFlag, SiteFooter, SiteHeader } from '@/components/site'
-import { SITE } from '@/config/site'
+import { SITE, SITE_URL } from '@/config/site'
 
 // One family for display and text: Assistant (thin weights for headings).
 // → var(--font-display) / var(--font-sans)
@@ -16,7 +15,10 @@ const assistant = Assistant({
   display: 'swap',
 })
 
+// Sharing image and icons are file-based: opengraph-image.jpg, icon.svg, apple-icon.png, favicon.ico (this folder).
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE.name,
   title: {
     default: SITE.title,
     template: `%s | ${SITE.name}`,
@@ -31,6 +33,12 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'he_IL',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE.title,
+    description: SITE.description,
+  },
+  formatDetection: { telephone: false },
 }
 
 export const viewport: Viewport = {
@@ -48,14 +56,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-screen font-sans antialiased">
         <AuthProvider>
-          {/* /lab/* design explorations bring their own chrome */}
-          <ChromeGate>
-            <SiteHeader />
-          </ChromeGate>
+          <SiteHeader />
           {children}
-          <ChromeGate>
-            <SiteFooter />
-          </ChromeGate>
+          <SiteFooter />
           <Toaster
             position="top-center"
             toastOptions={{

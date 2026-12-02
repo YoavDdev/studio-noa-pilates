@@ -2,21 +2,25 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
+import { GoogleConsentNote, LEGAL_DOCS } from '@/components/legal/ConsentLinks'
 import { Button, ButtonLink, CheckIcon, Field } from '@/components/site'
+import { LEGAL_VERSION } from '@/config/site'
 import { useAuth } from '@/contexts/AuthContext'
 import { TRIAL_DAYS } from '@/lib/access'
 import { withNext } from '@/lib/safe-next'
+import { getSupabaseClient } from '@/lib/supabase'
 import { authErrorMessage } from './auth-errors'
 import { GoogleButton } from './GoogleButton'
 import { Notice } from './Notice'
 import { PasswordField } from './PasswordField'
 import './account.css'
+import '@/components/legal/legal.css'
 
 const MIN_PASSWORD = 6
 
 export function RegisterForm({ next }: { next: string | null }) {
-  const { signUp, signInWithGoogle } = useAuth()
+  const { signInWithGoogle } = useAuth()
   const router = useRouter()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -25,6 +29,10 @@ export function RegisterForm({ next }: { next: string | null }) {
   const [error, setError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const [accepted, setAccepted] = useState(false)
+  const [marketing, setMarketing] = useState(false)
+  const [consentError, setConsentError] = useState<string | null>(null)
+  const consentRef = useRef<HTMLInputElement>(null)
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -35,10 +43,38 @@ export function RegisterForm({ next }: { next: string | null }) {
       return
     }
     setPasswordError(null)
+    if (!accepted) {
+      setConsentError('כדי להירשם צריך לאשר את התקנון, את מדיניות הפרטיות ואת הצהרת הבריאות.')
+      consentRef.current?.focus()
+      return
+    }
+    setConsentError(null)
     setBusy('password')
     try {
       const address = email.trim()
-      const needsConfirmation = await signUp(address, password, fullName.trim())
+      // Same call as AuthContext.signUp, plus the consent record in the user metadata
+      // (auth.users.raw_user_meta_data) — the context's signUp only forwards the name.
+      const supabase = getSupabaseClient()
+      if (!supabase) throw new Error('Supabase not configured')
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: address,
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            terms_version: LEGAL_VERSION,
+            terms_accepted_at: new Date().toISOString(),
+            health_declared: true,
+            marketing_opt_in: marketing,
+          },
+        },
+      })
+      if (signUpError) throw signUpError
+      // With "confirm e-mail" on, Supabase answers an existing address with a user that has no identities.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('User already registered')
+      }
+      const needsConfirmation = !data.session
       if (needsConfirmation) {
         setSentTo(address)
         setPassword('')
@@ -128,26 +164,53 @@ export function RegisterForm({ next }: { next: string | null }) {
             if (passwordError) setPasswordError(null)
           }}
         />
+        <fieldset className="legal-checks">
+          <legend className="sr-only">אישורים</legend>
+          <div className="legal-check">
+            <input
+              ref={consentRef}
+              id="register-consent"
+              name="consent"
+              type="checkbox"
+              checked={accepted}
+              aria-required="true"
+              aria-invalid={consentError ? true : undefined}
+              aria-describedby={consentError ? 'register-consent-error' : undefined}
+              onChange={(e) => {
+                setAccepted(e.target.checked)
+                if (e.target.checked) setConsentError(null)
+              }}
+            />
+            <label htmlFor="register-consent">קראתי ואני מאשרת את {LEGAL_DOCS}.</label>
+            {consentError && (
+              <p id="register-consent-error" className="ng-field-error" role="alert">
+                {consentError}
+              </p>
+            )}
+          </div>
+          <div className="legal-check">
+            <input
+              id="register-marketing"
+              name="marketing"
+              type="checkbox"
+              checked={marketing}
+              onChange={(e) => setMarketing(e.target.checked)}
+            />
+            <label htmlFor="register-marketing">
+              אשמח לקבל במייל עדכונים על שיעורים חדשים, טיפים ומבצעים. לא חובה, ואפשר להסיר את עצמך בכל עת.
+            </label>
+          </div>
+        </fieldset>
         <Button type="submit" block arrow disabled={busy !== null} aria-busy={busy === 'password' || undefined}>
           {busy === 'password' ? 'פותחת לך חשבון…' : 'הרשמה'}
         </Button>
-        <p className="acct-small">
-          בהרשמה את מאשרת את{' '}
-          <Link href="/terms" className="acct-link">
-            תנאי השימוש
-          </Link>{' '}
-          ואת{' '}
-          <Link href="/privacy" className="acct-link">
-            מדיניות הפרטיות
-          </Link>
-          .
-        </p>
       </form>
 
       <p className="acct-or" aria-hidden="true">
         או
       </p>
 
+      <GoogleConsentNote mode="register" />
       <GoogleButton label="הרשמה עם Google" loading={busy === 'google'} disabled={busy !== null} onClick={onGoogle} />
 
       <p className="acct-foot acct-small">

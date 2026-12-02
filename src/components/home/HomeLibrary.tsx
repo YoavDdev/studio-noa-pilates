@@ -11,6 +11,8 @@ export type HomeFolder = {
   href: string
   subtitle: string
   imageUrl: string | null
+  /** CSS object-position of the image (keeps the subject in the 4:5 crop) */
+  imagePosition?: string
   /** Names of the folder's subfolders */
   topics: string[]
   lessonCount: number
@@ -66,6 +68,7 @@ export function HomeLibrary({ folders }: { folders: HomeFolder[] | null }) {
       label={LIBRARY.photoLabel(f.name)}
       ratio="4/5"
       src={f.imageUrl}
+      objectPosition={f.imagePosition}
       alt=""
       tone={TONES[i % TONES.length]}
       seed={i}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import { PayPalButtons, PayPalScriptProvider, usePayPalScriptReducer } from '@paypal/react-paypal-js'
 import { Button, ButtonLink, CheckIcon, Chip } from '@/components/site'
+import { PurchaseDisclosure } from '@/components/legal/PurchaseDisclosure'
 import { PRICING } from '@/content/home'
 import { useAuth } from '@/contexts/AuthContext'
 import { formatHebrewDate, trialRemainingText, type AccessState } from '@/lib/access'
@@ -216,6 +217,7 @@ export function Plans({ userId, access, checkout }: { userId: string | null; acc
                     </p>
                   ) : (
                     <div className="acct-paypal">
+                      <PurchaseDisclosure plan={key} />
                       <PayPalSubscribe
                         planId={checkout.plans[key]}
                         userId={userId!}
@@ -276,7 +278,10 @@ export function Plans({ userId, access, checkout }: { userId: string | null; acc
       )}
       {access.kind === 'trial' && (
         <Notice tone="info" title={`תקופת ניסיון — ${trialRemainingText(access.daysLeft)}`}>
-          אפשר להצטרף כבר עכשיו, או להמשיך ליהנות מהניסיון עד {formatHebrewDate(access.endsAt)}.
+          {/* Without checkout the next notice says payment opens soon — don't promise "now" above it. */}
+          {checkout
+            ? `אפשר להצטרף כבר עכשיו, או להמשיך ליהנות מהניסיון עד ${formatHebrewDate(access.endsAt)}.`
+            : `הגישה לכל השיעורים פתוחה עד ${formatHebrewDate(access.endsAt)}.`}
         </Notice>
       )}
       {access.kind === 'trial_expired' && (

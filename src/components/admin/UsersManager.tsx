@@ -1,111 +1,46 @@
 'use client'
 
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import toast from 'react-hot-toast'
-import { Button, Chevron, Chip, CloseIcon, SearchIcon } from '@/components/site'
-import { TRIAL_DAYS } from '@/lib/access'
-import { ConfirmDialog, Modal, adminRequest } from './Modal'
+import { Button, ButtonLink, Chevron, Chip, SearchIcon } from '@/components/site'
 import { StatusChip } from './StatusChip'
 import {
+  STATUS_LABEL,
   USER_FILTERS,
   displayName,
   formatDate,
-  accessOf,
-  isPayPalManaged,
   matchesFilter,
+  matchesQuery,
+  sortUsers,
   statusDetail,
   userStatus,
   type AdminUser,
   type UserFilter,
+  type UserSort,
 } from './model'
 
 const PAGE_SIZE = 40
 
-const FILTER_LABEL: Record<UserFilter, string> = {
-  all: 'הכול',
-  subscribers: 'מנויות',
-  trial: 'בניסיון',
-  trial_expired: 'הניסיון הסתיים',
-  free: 'ללא מנוי',
-  admin: 'מנהלות',
-}
+const FILTER_LABEL: Record<UserFilter, string> = { all: 'הכול', ...STATUS_LABEL, admin: 'מנהלות' }
 
-type ProfileAction = 'grant_access' | 'revoke_access' | 'restart_trial' | 'make_admin' | 'remove_admin'
-type EmailAction = 'welcome' | 'trial_reminder'
-type Pending = { kind: 'profile'; action: ProfileAction } | { kind: 'email'; type: EmailAction }
-
-type Copy = { title: string; body: (name: string) => string; confirm: string; done: string; danger?: boolean }
-
-const PROFILE_COPY: Record<ProfileAction, Copy> = {
-  grant_access: {
-    title: 'להעניק גישה מלאה?',
-    body: (name) => `${name} תקבל גישה לכל השיעורים בלי תשלום, עד שתבטלי. היא תסומן כ״הוענק ידנית״.`,
-    confirm: 'כן, להעניק גישה',
-    done: 'הגישה הוענקה',
-  },
-  revoke_access: {
-    title: 'לבטל את הגישה שהוענקה?',
-    body: (name) => `${name} לא תוכל יותר לצפות בשיעורים למנויות. אפשר להעניק שוב בכל רגע.`,
-    confirm: 'כן, לבטל גישה',
-    done: 'הגישה בוטלה',
-    danger: true,
-  },
-  restart_trial: {
-    title: 'להתחיל ניסיון חדש?',
-    body: (name) => `${name} תקבל ${TRIAL_DAYS} ימי ניסיון חדשים, החל מהיום.`,
-    confirm: 'כן, ניסיון חדש',
-    done: 'הניסיון התחיל מחדש',
-  },
-  make_admin: {
-    title: 'להפוך למנהלת?',
-    body: (name) => `${name} תוכל להיכנס לאזור הניהול: לראות את כל המשתמשות, לשנות גישה ולשלוח הודעות.`,
-    confirm: 'כן, להפוך למנהלת',
-    done: 'נוספה כמנהלת',
-    danger: true,
-  },
-  remove_admin: {
-    title: 'להסיר הרשאת ניהול?',
-    body: (name) => `${name} לא תוכל יותר להיכנס לאזור הניהול.`,
-    confirm: 'כן, להסיר',
-    done: 'הרשאת הניהול הוסרה',
-    danger: true,
-  },
-}
-
-const EMAIL_COPY: Record<EmailAction, Copy> = {
-  welcome: {
-    title: 'לשלוח מייל ״ברוכה הבאה״?',
-    body: (name) => `המייל יישלח עכשיו אל ${name}.`,
-    confirm: 'כן, לשלוח',
-    done: 'המייל נשלח',
-  },
-  trial_reminder: {
-    title: 'לשלוח תזכורת על סיום הניסיון?',
-    body: (name) => `המייל יישלח עכשיו אל ${name}.`,
-    confirm: 'כן, לשלוח',
-    done: 'התזכורת נשלחה',
-  },
-}
-
+/**
+ * The customers list: search, one filter chip per state, sort, CSV export.
+ * Every row opens the customer page (/admin/users/:id), where the actions live.
+ */
 export function UsersManager({
-  initialUsers,
-  currentUserId,
+  users,
   now,
   initialFilter,
 }: {
-  initialUsers: AdminUser[]
-  currentUserId: string | null
-  /** Server render time, so "trial ends" is computed the same on both sides */
+  users: AdminUser[]
+  /** Server render time, so "days left" is computed the same on both sides */
   now: number
   initialFilter: UserFilter
 }) {
-  const [users, setUsers] = useState(initialUsers)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<UserFilter>(initialFilter)
+  const [sort, setSort] = useState<UserSort>('joined')
   const [shown, setShown] = useState(PAGE_SIZE)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [pending, setPending] = useState<Pending | null>(null)
-  const [busy, setBusy] = useState(false)
 
   const rows = useMemo(() => users.map((user) => ({ user, status: userStatus(user, now) })), [users, now])
 
@@ -115,43 +50,22 @@ export function UsersManager({
     return result
   }, [rows])
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return rows.filter(
-      (r) =>
-        matchesFilter(r.status, filter) &&
-        (q === '' || r.user.email?.toLowerCase().includes(q) || r.user.full_name?.toLowerCase().includes(q)),
-    )
-  }, [rows, query, filter])
+  const filtered = useMemo(
+    () =>
+      sortUsers(
+        rows.filter((r) => matchesFilter(r.status, filter) && matchesQuery(r.user, query)),
+        sort,
+        now,
+      ),
+    [rows, query, filter, sort, now],
+  )
 
   const visible = filtered.slice(0, shown)
-  const selected = rows.find((r) => r.user.id === selectedId) ?? null
-  const copy = pending ? (pending.kind === 'profile' ? PROFILE_COPY[pending.action] : EMAIL_COPY[pending.type]) : null
+  const exportHref = `/api/admin/users/export?${new URLSearchParams({ filter, sort, ...(query.trim() ? { q: query.trim() } : {}) })}`
 
   const changeFilter = (next: UserFilter) => {
     setFilter(next)
     setShown(PAGE_SIZE)
-  }
-
-  const runPending = async () => {
-    if (!pending || !selected || !copy) return
-    setBusy(true)
-    try {
-      if (pending.kind === 'profile') {
-        const data = await adminRequest<{ user: AdminUser }>(`/api/admin/users/${selected.user.id}`, 'PATCH', {
-          action: pending.action,
-        })
-        setUsers((prev) => prev.map((u) => (u.id === data.user.id ? data.user : u)))
-      } else {
-        await adminRequest('/api/admin/send-email', 'POST', { userId: selected.user.id, type: pending.type })
-      }
-      toast.success(copy.done)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'משהו השתבש. נסי שוב')
-    } finally {
-      setBusy(false)
-      setPending(null)
-    }
   }
 
   return (
@@ -172,22 +86,36 @@ export function UsersManager({
           />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="סינון לפי מצב">
-          {USER_FILTERS.map((f) => (
+          {USER_FILTERS.filter((f) => f === 'all' || f === filter || counts[f] > 0).map((f) => (
             <Chip key={f} as="button" selected={filter === f} onClick={() => changeFilter(f)}>
               {FILTER_LABEL[f]} <span dir="ltr">{counts[f]}</span>
             </Chip>
           ))}
         </div>
-        <p className="text-sm text-muted" role="status">
-          {filtered.length === users.length
-            ? `${users.length} משתמשות`
-            : `מוצגות ${filtered.length} מתוך ${users.length} משתמשות`}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <p className="text-sm text-muted" role="status">
+            {filtered.length === users.length ? `${users.length} לקוחות` : `מוצגות ${filtered.length} מתוך ${users.length} לקוחות`}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="flex items-center gap-2" role="group" aria-label="מיון">
+              <span className="text-sm text-muted">מיון:</span>
+              <Chip as="button" size="sm" selected={sort === 'joined'} onClick={() => setSort('joined')}>
+                הצטרפות
+              </Chip>
+              <Chip as="button" size="sm" selected={sort === 'next_charge'} onClick={() => setSort('next_charge')}>
+                החיוב הבא
+              </Chip>
+            </div>
+            <a href={exportHref} className="ng-textlink" data-size="sm" download>
+              <span>הורדה כקובץ CSV</span>
+            </a>
+          </div>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
         <div className="mt-6 border-t border-ink py-12">
-          <p className="type-h4">לא נמצאו משתמשות</p>
+          <p className="type-h4">לא נמצאו לקוחות</p>
           <p className="mt-2 text-ink-soft">נסי חיפוש אחר, או חזרי לכל הרשימה.</p>
           <Button
             variant="secondary"
@@ -198,7 +126,7 @@ export function UsersManager({
               changeFilter('all')
             }}
           >
-            לכל המשתמשות
+            לכל הלקוחות
           </Button>
         </div>
       ) : (
@@ -210,10 +138,10 @@ export function UsersManager({
                 <tr>
                   <th scope="col">שם ואימייל</th>
                   <th scope="col">מצב</th>
+                  <th scope="col">פירוט</th>
                   <th scope="col">הצטרפה</th>
-                  <th scope="col">ניסיון / מנוי</th>
                   <th scope="col">
-                    <span className="sr-only">פעולות</span>
+                    <span className="sr-only">כרטיס לקוחה</span>
                   </th>
                 </tr>
               </thead>
@@ -221,22 +149,24 @@ export function UsersManager({
                 {visible.map(({ user, status }) => (
                   <tr key={user.id}>
                     <td className="max-w-[18rem]">
-                      <p className="truncate font-medium">{displayName(user)}</p>
+                      <Link href={`/admin/users/${user.id}`} className="block truncate font-medium hover:underline">
+                        {displayName(user)}
+                      </Link>
                       {user.full_name?.trim() && user.email && (
                         <p className="truncate text-sm text-muted">
                           <span dir="ltr">{user.email}</span>
                         </p>
                       )}
                     </td>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <StatusChip status={status} />
                     </td>
-                    <td className="whitespace-nowrap text-ink-soft">{formatDate(user.created_at)}</td>
                     <td className="text-ink-soft">{statusDetail(user, now)}</td>
+                    <td className="whitespace-nowrap text-ink-soft">{formatDate(user.created_at)}</td>
                     <td>
-                      <Button variant="secondary" size="sm" onClick={() => setSelectedId(user.id)}>
+                      <ButtonLink href={`/admin/users/${user.id}`} variant="secondary" size="sm">
                         פרטים<span className="sr-only"> — {displayName(user)}</span>
-                      </Button>
+                      </ButtonLink>
                     </td>
                   </tr>
                 ))}
@@ -244,33 +174,30 @@ export function UsersManager({
             </table>
           </div>
 
-          {/* <768px: stacked cards, the whole card opens the details */}
+          {/* <768px: stacked rows, the whole row opens the customer page */}
           <ul className="mt-6 border-t border-ink md:hidden">
-            {visible.map(({ user, status }) => (
-              <li key={user.id} className="border-b border-line">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-4 py-4 text-start"
-                  onClick={() => setSelectedId(user.id)}
-                >
-                  <span className="grid min-w-0 flex-1 gap-1.5">
-                    <span className="truncate font-medium">{displayName(user)}</span>
-                    {user.full_name?.trim() && user.email && (
-                      <span className="truncate text-sm text-muted">
-                        <span dir="ltr">{user.email}</span>
-                      </span>
-                    )}
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <StatusChip status={status} />
-                      <span className="text-sm text-ink-soft">
-                        {statusDetail(user, now) === '—' ? `הצטרפה ${formatDate(user.created_at)}` : statusDetail(user, now)}
+            {visible.map(({ user, status }) => {
+              const detail = statusDetail(user, now)
+              return (
+                <li key={user.id} className="border-b border-line">
+                  <Link href={`/admin/users/${user.id}`} className="adm-rowlink">
+                    <span className="grid min-w-0 flex-1 gap-1.5">
+                      <span className="truncate font-medium">{displayName(user)}</span>
+                      {user.full_name?.trim() && user.email && (
+                        <span className="truncate text-sm text-muted">
+                          <span dir="ltr">{user.email}</span>
+                        </span>
+                      )}
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <StatusChip status={status} />
+                        <span className="text-sm text-ink-soft">{detail === '—' ? `הצטרפה ${formatDate(user.created_at)}` : detail}</span>
                       </span>
                     </span>
-                  </span>
-                  <Chevron className="flex-none text-muted" />
-                </button>
-              </li>
-            ))}
+                    <Chevron className="flex-none text-muted" />
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
 
           {filtered.length > visible.length && (
@@ -282,177 +209,6 @@ export function UsersManager({
           )}
         </>
       )}
-
-      <Modal open={!!selected} onClose={() => setSelectedId(null)} labelledBy="adm-user-title" variant="drawer">
-        {selected && (
-          <UserDetails
-            user={selected.user}
-            now={now}
-            isSelf={selected.user.id === currentUserId}
-            onClose={() => setSelectedId(null)}
-            onAction={setPending}
-          />
-        )}
-      </Modal>
-
-      <ConfirmDialog
-        open={!!pending && !!selected}
-        title={copy?.title ?? ''}
-        confirmLabel={copy?.confirm ?? ''}
-        danger={copy?.danger}
-        busy={busy}
-        onConfirm={runPending}
-        onCancel={() => setPending(null)}
-      >
-        {copy && selected ? copy.body(displayName(selected.user)) : null}
-      </ConfirmDialog>
     </>
-  )
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-line py-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-end text-[0.9375rem]">{children}</dd>
-    </div>
-  )
-}
-
-function ActionBlock({ title, note, children }: { title: string; note: string; children?: React.ReactNode }) {
-  return (
-    <section className="border-t border-line py-6">
-      <h3 className="font-medium">{title}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-ink-soft">{note}</p>
-      {children && <div className="mt-4 flex flex-wrap gap-3">{children}</div>}
-    </section>
-  )
-}
-
-function UserDetails({
-  user,
-  now,
-  isSelf,
-  onClose,
-  onAction,
-}: {
-  user: AdminUser
-  now: number
-  isSelf: boolean
-  onClose: () => void
-  onAction: (pending: Pending) => void
-}) {
-  const status = userStatus(user, now)
-  const access = accessOf(user, now)
-  const admin = status === 'admin'
-  const manual = status === 'manual'
-  const paid = isPayPalManaged(status)
-  const act = (action: ProfileAction) => () => onAction({ kind: 'profile', action })
-
-  return (
-    <div className="flex min-h-full flex-col px-5 pb-10 sm:px-8">
-      <div className="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-4 border-b border-line bg-chalk px-5 py-3 sm:-mx-8 sm:px-8">
-        <p className="type-label">פרטי משתמשת</p>
-        <button type="button" className="adm-iconbtn" onClick={onClose} aria-label="סגירה">
-          <CloseIcon />
-        </button>
-      </div>
-
-      <div className="pt-6">
-        <h2 id="adm-user-title" className="type-h3 break-words">
-          {displayName(user)}
-        </h2>
-        {user.email && (
-          <p className="mt-1 break-all text-ink-soft">
-            <span dir="ltr">{user.email}</span>
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <StatusChip status={status} />
-          {isSelf && (
-            <Chip size="sm" tone="outline">
-              זו את
-            </Chip>
-          )}
-        </div>
-      </div>
-
-      <dl className="mt-6 border-t border-ink">
-        <Fact label="הצטרפה">{formatDate(user.created_at)}</Fact>
-        {access.kind === 'trial' && <Fact label="הניסיון מסתיים">{formatDate(access.endsAt)}</Fact>}
-        {access.kind === 'cancelled' && <Fact label="גישה עד">{formatDate(access.until)}</Fact>}
-        {(paid || manual) && <Fact label="מנויה מאז">{formatDate(user.subscription_start_date)}</Fact>}
-        {(paid || manual) && <Fact label="סוג המנוי">{manual ? 'הוענק ידנית' : 'בתשלום (PayPal)'}</Fact>}
-        {user.paypal_status && (
-          <Fact label="מצב ב־PayPal">
-            <span dir="ltr">{user.paypal_status}</span>
-          </Fact>
-        )}
-        {user.cancellation_date && <Fact label="בוטל בתאריך">{formatDate(user.cancellation_date)}</Fact>}
-      </dl>
-
-      <div className="mt-8">
-        {admin ? (
-          <ActionBlock title="גישה לשיעורים" note="למנהלת יש גישה מלאה לכל השיעורים." />
-        ) : manual ? (
-          <ActionBlock title="גישה לשיעורים" note="הגישה הוענקה ידנית, בלי תשלום. היא נשארת עד שתבטלי אותה.">
-            <Button variant="secondary" size="sm" className="adm-danger" onClick={act('revoke_access')}>
-              ביטול הגישה
-            </Button>
-          </ActionBlock>
-        ) : paid ? (
-          <ActionBlock
-            title="גישה לשיעורים"
-            note="מנוי בתשלום. ביטול או שינוי נעשים דרך PayPal, ולכן אין כאן פעולות."
-          />
-        ) : (
-          <>
-            <ActionBlock title="גישה במתנה" note="גישה מלאה לכל השיעורים בלי תשלום, עד שתבטלי.">
-              <Button size="sm" onClick={act('grant_access')}>
-                הענקת גישה
-              </Button>
-            </ActionBlock>
-            <ActionBlock title="תקופת ניסיון" note={`${TRIAL_DAYS} ימי ניסיון חדשים, החל מהיום.`}>
-              <Button variant="secondary" size="sm" onClick={act('restart_trial')}>
-                ניסיון חדש מהיום
-              </Button>
-            </ActionBlock>
-          </>
-        )}
-
-        <ActionBlock title="מיילים מוכנים" note="נשלחים מיד לכתובת של המשתמשת.">
-          <Button variant="secondary" size="sm" disabled={!user.email} onClick={() => onAction({ kind: 'email', type: 'welcome' })}>
-            ברוכה הבאה
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!user.email}
-            onClick={() => onAction({ kind: 'email', type: 'trial_reminder' })}
-          >
-            תזכורת סיום ניסיון
-          </Button>
-        </ActionBlock>
-
-        {admin ? (
-          <ActionBlock
-            title="הרשאת ניהול"
-            note={isSelf ? 'אי אפשר להסיר את הרשאת הניהול של עצמך.' : 'מנהלת רואה את כל המשתמשות ויכולה לשנות גישה ולשלוח הודעות.'}
-          >
-            {!isSelf && (
-              <Button variant="secondary" size="sm" className="adm-danger" onClick={act('remove_admin')}>
-                הסרת הרשאת ניהול
-              </Button>
-            )}
-          </ActionBlock>
-        ) : (
-          <ActionBlock title="הרשאת ניהול" note="רק למי שעוזרת לך לנהל את האתר.">
-            <Button variant="secondary" size="sm" onClick={act('make_admin')}>
-              הפיכה למנהלת
-            </Button>
-          </ActionBlock>
-        )}
-      </div>
-    </div>
   )
 }

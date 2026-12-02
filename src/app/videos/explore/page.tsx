@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { ButtonLink, PageShell } from '@/components/site'
 import { BackLink } from '@/components/library/BackLink'
 import { ExploreClient } from '@/components/library/ExploreClient'
+import { toCardLesson } from '@/components/library/LibraryLessonCard'
 import { LibraryNotice } from '@/components/library/LibraryNotice'
 import { getViewer } from '@/components/library/viewer'
 import '@/components/library/library.css'
@@ -44,16 +45,7 @@ export default async function ExplorePage({ searchParams }: Props) {
         <LibraryNotice title="השיעורים בדרך">עוד אין שיעורים בספרייה. שווה לחזור בקרוב.</LibraryNotice>
       ) : (
         <ExploreClient
-          lessons={lessons.map(({ id, href, title, description, duration, thumbnail, folderName, category }) => ({
-            id,
-            href,
-            title,
-            description,
-            duration,
-            thumbnail,
-            folderName,
-            category,
-          }))}
+          lessons={lessons.map(toCardLesson)}
           progress={toProgressMap(rows)}
           locked={!viewer.hasAccess}
           initialQuery={initialQuery}

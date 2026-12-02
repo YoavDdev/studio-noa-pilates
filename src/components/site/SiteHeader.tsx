@@ -116,6 +116,9 @@ export function SiteHeader({
     if (!open) return
     const html = document.documentElement
     html.style.overflow = 'hidden'
+    // Keep assistive tech out of the page behind the open menu.
+    const behind = Array.from(document.querySelectorAll<HTMLElement>('#main, main, footer'))
+    behind.forEach((el) => el.setAttribute('inert', ''))
 
     menuRef.current?.querySelector<HTMLElement>('a, button')?.focus()
 
@@ -143,6 +146,7 @@ export function SiteHeader({
     wide.addEventListener('change', onWide)
     return () => {
       html.style.overflow = ''
+      behind.forEach((el) => el.removeAttribute('inert'))
       document.removeEventListener('keydown', onKey)
       wide.removeEventListener('change', onWide)
     }
@@ -249,7 +253,7 @@ export function SiteHeader({
             {menuItems.map((item, i) => (
               <li key={item.href} style={{ '--i': i } as CSSProperties}>
                 <NavLink item={item} current={isCurrent(item.href)} onClick={dismiss}>
-                  <span className="ng-menu-num" dir="ltr">
+                  <span className="ng-menu-num" dir="ltr" aria-hidden="true">
                     {pad(i + 1)}
                   </span>
                   <span className="ng-menu-word">{item.label}</span>
@@ -259,7 +263,7 @@ export function SiteHeader({
             {user && (
               <li style={{ '--i': menuItems.length } as CSSProperties}>
                 <button type="button" onClick={handleSignOut}>
-                  <span className="ng-menu-num" dir="ltr">
+                  <span className="ng-menu-num" dir="ltr" aria-hidden="true">
                     {pad(menuItems.length + 1)}
                   </span>
                   <span className="ng-menu-word">התנתקות</span>

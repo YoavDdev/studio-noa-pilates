@@ -29,7 +29,8 @@ import {
   PRICING,
   QUOTE,
 } from '@/content/home'
-import { FOLDERS_REVALIDATE_SECONDS, getTopLevelFoldersSafe } from '@/lib/folders'
+import { resolveFolderCover } from '@/lib/folder-covers'
+import { FOLDERS_REVALIDATE_SECONDS, getLibrary, getTopLevelFoldersSafe } from '@/lib/folders'
 import './home.css'
 
 // Folder list (Vimeo + folder_settings) is refreshed at most every 5 minutes.
@@ -38,13 +39,29 @@ export const revalidate = 300
 const i = (n: number) => ({ '--i': n }) as CSSProperties
 
 async function loadFolders(): Promise<HomeFolder[] | null> {
+  // The full library first: it knows each folder's lessons, so a folder without
+  // an admin image can show a still from its own lessons (see folder-covers.ts).
+  const library = await getLibrary()
+  if (library && library.folders.length > 0) {
+    return library.folders.map((f) => ({
+      name: f.name,
+      href: f.href,
+      subtitle: f.subtitle,
+      imageUrl: f.cover?.src ?? null,
+      imagePosition: f.cover?.position,
+      topics: f.subfolders.map((s) => s.name),
+      lessonCount: f.lessons.length || f.totalVideoCount,
+    }))
+  }
+  // Lessons unavailable: folders only, with the curated covers.
   const folders = await getTopLevelFoldersSafe({ revalidate: FOLDERS_REVALIDATE_SECONDS, includeHidden: false })
   if (!folders || folders.length === 0) return null
   return folders.map((f) => ({
     name: f.name,
     href: `/videos/${encodeURIComponent(f.name)}`,
     subtitle: f.subtitle,
-    imageUrl: f.image_url,
+    imageUrl: resolveFolderCover(f.name, f.image_url)?.src ?? null,
+    imagePosition: resolveFolderCover(f.name, f.image_url)?.position,
     topics: f.subfolderNames,
     lessonCount: f.totalVideoCount,
   }))
@@ -159,7 +176,10 @@ export default async function HomePage() {
             <div className="home-about-media">
               <Reveal kind="frame">
                 <Placeholder
-                  label={ABOUT.photos.portrait}
+                  label={ABOUT.photos.portrait.label}
+                  src={ABOUT.photos.portrait.src}
+                  alt={ABOUT.photos.portrait.alt}
+                  objectPosition={ABOUT.photos.portrait.position}
                   ratio="4/5"
                   tone="sand"
                   seed={0}
@@ -168,7 +188,16 @@ export default async function HomePage() {
                 />
               </Reveal>
               <ScrollShift from="18%" to="-18%" className="home-about-detail">
-                <Placeholder label={ABOUT.photos.detail} ratio="1/1" tone="wood" seed={2} sizes="30vw" />
+                <Placeholder
+                  label={ABOUT.photos.detail.label}
+                  src={ABOUT.photos.detail.src}
+                  alt={ABOUT.photos.detail.alt}
+                  objectPosition={ABOUT.photos.detail.position}
+                  ratio="1/1"
+                  tone="wood"
+                  seed={2}
+                  sizes="(max-width: 1023px) 38vw, 16vw"
+                />
               </ScrollShift>
             </div>
           </div>
@@ -185,7 +214,10 @@ export default async function HomePage() {
             </Reveal>
             <Reveal kind="frame" className="home-method-media">
               <Placeholder
-                label={METHOD.photo}
+                label={METHOD.photo.label}
+                src={METHOD.photo.src}
+                alt={METHOD.photo.alt}
+                objectPosition={METHOD.photo.position}
                 ratio="3/2"
                 tone="linen"
                 seed={5}
@@ -240,8 +272,8 @@ export default async function HomePage() {
             ))}
           </ol>
 
-          {/* The library on a laptop and a phone. Both screens are Placeholders:
-              pass `src` to each when the real screenshots exist. */}
+          {/* The library on a laptop and a phone. The screens show lesson stills
+              for now (HOW.screens) — swap `src` there when real screenshots exist. */}
           <Reveal className="home-how-media">
             <div className="home-device home-device--desk">
               <span className="home-device-bar" aria-hidden="true">
@@ -249,10 +281,30 @@ export default async function HomePage() {
                 <i />
                 <i />
               </span>
-              <Placeholder label={HOW.photo} ratio="16/9" tone="sand" seed={3} parallax sizes="(max-width: 1023px) 92vw, 70vw" />
+              <Placeholder
+                label={HOW.screens.desk.label}
+                src={HOW.screens.desk.src}
+                alt={HOW.screens.desk.alt}
+                objectPosition={HOW.screens.desk.position}
+                ratio="16/9"
+                tone="sand"
+                seed={3}
+                parallax
+                sizes="(max-width: 1023px) 92vw, 70vw"
+              />
             </div>
             <ScrollShift from="14%" to="-14%" className="home-device-phone" innerClassName="home-device home-device--phone">
-              <Placeholder label={HOW.photo} ratio="9/18" tone="ink" seed={1} bare sizes="20vw" />
+              <Placeholder
+                label={HOW.screens.phone.label}
+                src={HOW.screens.phone.src}
+                alt={HOW.screens.phone.alt}
+                objectPosition={HOW.screens.phone.position}
+                ratio="9/18"
+                tone="ink"
+                seed={1}
+                bare
+                sizes="(max-width: 1023px) 28vw, 15rem"
+              />
             </ScrollShift>
           </Reveal>
         </div>
@@ -278,7 +330,16 @@ export default async function HomePage() {
             </figcaption>
           </figure>
           <ScrollShift from="12%" to="-12%" className="home-quote-media">
-            <Placeholder label={QUOTE.photo} ratio="3/4" tone="wood" seed={4} sizes="28vw" />
+            <Placeholder
+              label={QUOTE.photo.label}
+              src={QUOTE.photo.src}
+              alt={QUOTE.photo.alt}
+              objectPosition={QUOTE.photo.position}
+              ratio="3/4"
+              tone="wood"
+              seed={4}
+              sizes="(max-width: 1023px) 52vw, 24vw"
+            />
           </ScrollShift>
         </div>
       </section>

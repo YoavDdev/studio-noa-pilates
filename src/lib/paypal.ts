@@ -3,6 +3,7 @@
  *
  * Everything that talks to PayPal or writes subscription state lives here:
  *   getSubscription / cancelSubscription / verifyWebhookSignature   — PayPal REST calls
+ *   getPlan / getWebhook / canAuthenticate                           — read-only checks for the go-live checklist
  *   syncProfileWithSubscription                                      — the ONE writer of
  *     subscription columns on `profiles` (used by /api/subscriptions/* and the webhook)
  *
@@ -10,9 +11,9 @@
  * never from what a browser or a webhook body claims, so every write is
  * idempotent and independent of event order.
  */
-import { MANUAL_SUBSCRIPTION_ID } from '@/lib/access'
+import { MANUAL_SUBSCRIPTION_ID, accessUntilOf } from '@/lib/access'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendSubscriptionCancelEmail, sendSubscriptionConfirmEmail } from '@/lib/email'
+import { notifyAdmin, sendEmail } from '@/lib/email'
 
 if (typeof window !== 'undefined') {
   throw new Error('src/lib/paypal.ts must never be imported in the browser')
@@ -30,7 +31,7 @@ export interface PayPalSubscription {
   subscriber?: { payer_id?: string }
   billing_info?: {
     next_billing_time?: string
-    last_payment?: { time?: string }
+    last_payment?: { time?: string; amount?: { value?: string; currency_code?: string } }
     failed_payments_count?: number
   }
 }
@@ -158,6 +159,73 @@ export async function cancelSubscription(subscriptionId: string, reason: string)
   throw new PayPalError('Could not cancel the subscription', res.status)
 }
 
+/** Can a token be obtained with the configured credentials? Never throws. */
+export async function canAuthenticate(): Promise<boolean> {
+  try {
+    await getAccessToken()
+    return true
+  } catch {
+    return false
+  }
+}
+
+export interface PayPalPlan {
+  id: string
+  status?: string
+  name?: string
+  billing_cycles?: {
+    tenure_type?: string
+    frequency?: { interval_unit?: string; interval_count?: number }
+    pricing_scheme?: { fixed_price?: { value?: string; currency_code?: string } }
+  }[]
+}
+
+/** Read a billing plan (go-live checklist). Returns null when PayPal does not know the id. */
+export async function getPlan(planId: string): Promise<PayPalPlan | null> {
+  if (!/^P-[A-Z0-9]{6,40}$/.test(planId)) return null
+  const res = await paypalFetch(`/v1/billing/plans/${planId}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new PayPalError('Could not read the plan', res.status)
+  return (await res.json()) as PayPalPlan
+}
+
+export interface PayPalWebhook {
+  id: string
+  url?: string
+  event_types?: { name?: string }[]
+}
+
+/** Read the configured webhook (go-live checklist). Returns null when it does not exist. */
+export async function getWebhook(): Promise<PayPalWebhook | null> {
+  const { webhookId } = config()
+  if (!webhookId || !/^[A-Za-z0-9]{6,40}$/.test(webhookId)) return null
+  const res = await paypalFetch(`/v1/notifications/webhooks/${webhookId}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new PayPalError('Could not read the webhook', res.status)
+  return (await res.json()) as PayPalWebhook
+}
+
+/** Names (never values) of the PayPal settings and whether each holds a real value. */
+export function payPalEnvPresence(): Record<string, boolean> {
+  const c = config()
+  return {
+    NEXT_PUBLIC_PAYPAL_CLIENT_ID: !!c.clientId,
+    PAYPAL_CLIENT_SECRET: !!c.secret,
+    NEXT_PUBLIC_PAYPAL_PLAN_ID_MONTHLY: !!c.plans.monthly,
+    NEXT_PUBLIC_PAYPAL_PLAN_ID_YEARLY: !!c.plans.yearly,
+    PAYPAL_WEBHOOK_ID: !!c.webhookId,
+  }
+}
+
+export function payPalMode(): 'live' | 'sandbox' {
+  return process.env.PAYPAL_MODE === 'live' ? 'live' : 'sandbox'
+}
+
+/** The configured plan id for one of our plans (server-side use only). */
+export function planIdFor(plan: PlanKey): string | null {
+  return config().plans[plan]
+}
+
 /**
  * Verify a webhook delivery with PayPal. Fails CLOSED: no webhook id, missing
  * headers, or any error → false.
@@ -203,24 +271,36 @@ export async function verifyWebhookSignature(headers: Headers, rawBody: string):
 
 // ───────────────────── profile sync ─────────────────────
 
+function validIso(value: string | null | undefined): string | null {
+  if (!value) return null
+  const t = Date.parse(value)
+  return Number.isNaN(t) ? null : new Date(t).toISOString()
+}
+
+/** Last payment + one billing interval of our plan (what a cancelled subscription is paid through). */
+function lastPaymentPlusInterval(sub: PayPalSubscription): string | null {
+  const last = validIso(sub.billing_info?.last_payment?.time)
+  const plan = planKeyFromPlanId(sub.plan_id)
+  if (!last || !plan) return null
+  const d = new Date(last)
+  if (plan === 'yearly') d.setUTCFullYear(d.getUTCFullYear() + 1)
+  else d.setUTCMonth(d.getUTCMonth() + 1)
+  return d.toISOString()
+}
+
 /**
  * End of the period that has already been paid for.
  * Active subscriptions: PayPal's next billing time. Cancelled ones no longer
  * carry it, so fall back to last payment + one billing interval of our plan.
  */
 export function paidThrough(sub: PayPalSubscription): string | null {
-  const next = sub.billing_info?.next_billing_time
-  if (next && !Number.isNaN(Date.parse(next))) return new Date(next).toISOString()
+  return validIso(sub.billing_info?.next_billing_time) ?? lastPaymentPlusInterval(sub)
+}
 
-  const last = sub.billing_info?.last_payment?.time
-  const plan = planKeyFromPlanId(sub.plan_id)
-  if (last && plan && !Number.isNaN(Date.parse(last))) {
-    const d = new Date(last)
-    if (plan === 'yearly') d.setUTCFullYear(d.getUTCFullYear() + 1)
-    else d.setUTCMonth(d.getUTCMonth() + 1)
-    return d.toISOString()
-  }
-  return null
+/** Amount of the last payment as PayPal reports it (ILS), or null. */
+export function lastPaymentAmount(sub: PayPalSubscription): number | null {
+  const value = Number(sub.billing_info?.last_payment?.amount?.value)
+  return Number.isFinite(value) && value > 0 ? value : null
 }
 
 type SyncProfile = {
@@ -235,14 +315,55 @@ type SyncProfile = {
   paypal_subscription_id: string | null
   paypal_status: string | null
   paypal_cancellation_date: string | null
+  // added by 20261203000000_customers_billing.sql — undefined until it is applied
+  current_period_end?: string | null
+  payment_failed_at?: string | null
 }
 
-const SYNC_COLUMNS =
-  'id, email, full_name, is_admin, user_type, subscription_id, subscription_start_date, cancellation_date, paypal_subscription_id, paypal_status, paypal_cancellation_date'
+/** Columns added by the customers/billing migration. Until it is applied, writes retry without them. */
+const PERIOD_COLUMNS = ['current_period_end', 'paypal_plan_id', 'plan', 'payment_failed_at'] as const
+
+type Transition = 'activated' | 'cancelled' | 'ended' | 'none'
 
 export type SyncResult =
-  | { ok: true; userId: string; transition: 'activated' | 'cancelled' | 'ended' | 'none'; accessUntil: string | null }
+  | {
+      ok: true
+      userId: string
+      transition: Transition
+      accessUntil: string | null
+      status: string
+      plan: PlanKey | null
+      /** This sync is the first to see an open payment failure. */
+      paymentFailed: boolean
+    }
   | { ok: false; reason: 'no_user' | 'stale_subscription' | 'pending' }
+
+type Patch = Record<string, string | null>
+type AdminClient = ReturnType<typeof createAdminClient>
+
+function isMissingColumn(error: { code?: string } | null): boolean {
+  return error?.code === 'PGRST204' || error?.code === '42703'
+}
+
+/**
+ * Update one profile. `guard` (a PostgREST `or` filter) turns it into a claim: the number of
+ * rows returned says whether THIS call made the change. Falls back to `legacy` when the
+ * period/plan columns do not exist yet.
+ */
+async function writeProfile(admin: AdminClient, id: string, patch: Patch, legacy: Patch, guard?: string): Promise<number> {
+  const run = async (values: Patch) => {
+    let query = admin.from('profiles').update(values).eq('id', id)
+    if (guard) query = query.or(guard)
+    return query.select('id')
+  }
+  let { data, error } = await run(patch)
+  if (error && isMissingColumn(error)) {
+    console.warn('[paypal] profiles is missing the period/plan columns — apply 20261203000000_customers_billing.sql')
+    ;({ data, error } = await run(legacy))
+  }
+  if (error) throw new Error('profile update failed')
+  return data?.length ?? 0
+}
 
 /**
  * Bring one profile in line with a subscription fetched from PayPal.
@@ -251,6 +372,14 @@ export type SyncResult =
  * @param opts.userId       the authenticated caller, when there is one (activate / cancel routes).
  *                          Without it the user is resolved from `custom_id`, then `paypal_subscription_id`.
  * @param opts.accessUntil  paid-through date captured before cancelling (PayPal drops it afterwards)
+ *
+ * Rules that never bend:
+ *   · admins and complimentary ('Manual') rows keep user_type / subscription_id — PayPal only
+ *     records its own paypal_* / period columns on them, it can neither grant nor revoke
+ *   · a subscription that is not the one the profile is bound to can only take over if it is live;
+ *     an old one ending is ignored (`stale_subscription`)
+ *   · a failed charge does not close access while PayPal still reports ACTIVE (it is retrying);
+ *     SUSPENDED does
  */
 export async function syncProfileWithSubscription(
   sub: PayPalSubscription,
@@ -265,17 +394,12 @@ export async function syncProfileWithSubscription(
   let profile: SyncProfile | null = null
   const candidateId = opts.userId ?? (sub.custom_id && UUID_RE.test(sub.custom_id) ? sub.custom_id : null)
   if (candidateId) {
-    const { data, error } = await admin.from('profiles').select(SYNC_COLUMNS).eq('id', candidateId).maybeSingle()
+    const { data, error } = await admin.from('profiles').select('*').eq('id', candidateId).maybeSingle()
     if (error) throw new Error('profile lookup failed')
     profile = data as SyncProfile | null
   }
   if (!profile) {
-    const { data, error } = await admin
-      .from('profiles')
-      .select(SYNC_COLUMNS)
-      .eq('paypal_subscription_id', sub.id)
-      .limit(1)
-      .maybeSingle()
+    const { data, error } = await admin.from('profiles').select('*').eq('paypal_subscription_id', sub.id).limit(1).maybeSingle()
     if (error) throw new Error('profile lookup failed')
     profile = data as SyncProfile | null
   }
@@ -291,39 +415,64 @@ export async function syncProfileWithSubscription(
   const nowIso = now.toISOString()
   const isAdminUser = profile.is_admin === true || profile.user_type === 'admin' || profile.subscription_id === 'Admin'
   const sameSub = profile.paypal_subscription_id === sub.id
+  const plan = planKeyFromPlanId(sub.plan_id)
+  const statusTime = validIso(sub.status_update_time)
 
   // 2 · the columns this status implies
-  const patch: Record<string, string | null> = {
+  const patch: Patch = {
     paypal_subscription_id: sub.id,
     paypal_status: sub.status,
     paypal_last_sync_at: nowIso,
+    paypal_plan_id: sub.plan_id ?? null,
+    plan,
   }
   if (sub.subscriber?.payer_id) patch.paypal_id = sub.subscriber.payer_id
+  /** Legacy-only overrides (used when the period columns do not exist yet). */
+  const legacyExtra: Patch = {}
 
-  let transition: 'activated' | 'cancelled' | 'ended' | 'none' = 'none'
+  let transition: Transition = 'none'
   let accessUntil: string | null = null
   let grantsAccess = false
+  const openFailure = sameSub ? (profile.payment_failed_at ?? null) : null
+  let paymentFailed = false
 
   if (isLive) {
     grantsAccess = true
     patch.cancellation_date = null
     patch.paypal_cancellation_date = null
+    patch.current_period_end = validIso(sub.billing_info?.next_billing_time)
     if (!sameSub || !profile.subscription_start_date) {
-      patch.subscription_start_date = sub.start_time && !Number.isNaN(Date.parse(sub.start_time)) ? new Date(sub.start_time).toISOString() : nowIso
+      patch.subscription_start_date = validIso(sub.start_time) ?? nowIso
     }
+    const failing = (sub.billing_info?.failed_payments_count ?? 0) > 0
+    patch.payment_failed_at = failing ? (openFailure ?? nowIso) : null
+    paymentFailed = failing && !openFailure
     const wasLive = sameSub && (profile.paypal_status === 'ACTIVE' || profile.paypal_status === 'APPROVED')
     if (!wasLive) transition = 'activated'
   } else if (sub.status === 'CANCELLED') {
-    const known = sameSub && profile.paypal_status === 'CANCELLED' ? profile.paypal_cancellation_date : null
-    accessUntil = known ?? opts.accessUntil ?? paidThrough(sub) ?? nowIso
+    const wasCancelled = sameSub && profile.paypal_status === 'CANCELLED'
+    const known = wasCancelled ? accessUntilOf(profile) : null
+    // What we stored while it was live, unless PayPal's last payment proves a later period.
+    const stored = sameSub && !wasCancelled ? validIso(profile.current_period_end) : null
+    const computed = lastPaymentPlusInterval(sub)
+    const best = stored && computed ? (Date.parse(stored) > Date.parse(computed) ? stored : computed) : (stored ?? computed)
+    accessUntil = known ?? validIso(opts.accessUntil) ?? validIso(sub.billing_info?.next_billing_time) ?? best ?? nowIso
     grantsAccess = Date.parse(accessUntil) > now.getTime()
-    patch.paypal_cancellation_date = accessUntil
+    patch.current_period_end = accessUntil
+    patch.payment_failed_at = null
     patch.cancellation_date = (sameSub ? profile.cancellation_date : null) ?? nowIso
+    // The real "cancelled at PayPal" moment. Before current_period_end existed this column carried access-until.
+    patch.paypal_cancellation_date = (wasCancelled ? profile.paypal_cancellation_date : null) ?? statusTime ?? nowIso
+    legacyExtra.paypal_cancellation_date = accessUntil
     if (profile.paypal_status !== 'CANCELLED') transition = 'cancelled'
   } else {
     // SUSPENDED / EXPIRED / anything unknown: no access.
     if (sub.status === 'EXPIRED') {
-      patch.paypal_cancellation_date = (sameSub ? profile.paypal_cancellation_date : null) ?? nowIso
+      patch.paypal_cancellation_date = (sameSub ? profile.paypal_cancellation_date : null) ?? statusTime ?? nowIso
+      patch.payment_failed_at = null
+    } else if (sub.status === 'SUSPENDED') {
+      patch.payment_failed_at = openFailure ?? nowIso
+      paymentFailed = !openFailure && profile.paypal_status !== 'SUSPENDED'
     }
     if (profile.paypal_status !== sub.status) transition = 'ended'
   }
@@ -339,6 +488,9 @@ export async function syncProfileWithSubscription(
     patch.subscription_id = grantsAccess ? sub.id : null
   }
 
+  const legacy: Patch = { ...patch, ...legacyExtra }
+  for (const column of PERIOD_COLUMNS) delete legacy[column]
+
   // 3 · write. Transitions that send an e-mail are claimed with a guarded
   // update so two concurrent deliveries (route + webhook) announce it once.
   let announce = false
@@ -347,25 +499,61 @@ export async function syncProfileWithSubscription(
       transition === 'activated'
         ? `paypal_status.is.null,paypal_status.not.in.(ACTIVE,APPROVED),paypal_subscription_id.is.null,paypal_subscription_id.neq.${sub.id}`
         : 'paypal_status.is.null,paypal_status.neq.CANCELLED'
-    const { data, error } = await admin.from('profiles').update(patch).eq('id', profile.id).or(guard).select('id')
-    if (error) throw new Error('profile update failed')
-    announce = !!data && data.length > 0
+    announce = (await writeProfile(admin, profile.id, patch, legacy, guard)) > 0
     if (!announce) transition = 'none'
   }
-  if (!announce) {
-    const { error } = await admin.from('profiles').update(patch).eq('id', profile.id)
-    if (error) throw new Error('profile update failed')
-  }
+  if (!announce) await writeProfile(admin, profile.id, patch, legacy)
 
-  // 4 · e-mail (fail-soft, never blocks or fails the sync)
-  if (announce && profile.email) {
-    const name = profile.full_name?.trim() || ''
-    if (transition === 'activated') {
-      await sendSubscriptionConfirmEmail(profile.email, name, planKeyFromPlanId(sub.plan_id) ?? 'monthly')
-    } else if (transition === 'cancelled') {
-      await sendSubscriptionCancelEmail(profile.email, name, grantsAccess ? accessUntil : null)
+  // 4 · e-mail (fail-soft, never blocks or fails the sync). Each mail has a send-once key.
+  const name = profile.full_name?.trim() || ''
+  const who = { id: profile.id, email: profile.email, full_name: profile.full_name }
+  const lostAccess = ownsMarker && !isAdminUser && !isManual
+  if (announce && transition === 'activated') {
+    if (profile.email) {
+      await sendEmail({
+        template: 'subscription_confirmed',
+        to: profile.email,
+        userId: profile.id,
+        dedupeKey: `subscription_confirmed:${sub.id}`,
+        data: { name, plan: plan ?? 'monthly', amount: lastPaymentAmount(sub), nextBillingDate: patch.current_period_end },
+      })
     }
+    await notifyAdmin('new_subscriber', who, { subscriptionId: sub.id, plan })
+  } else if (announce && transition === 'cancelled') {
+    if (profile.email) {
+      await sendEmail({
+        template: 'subscription_cancelled',
+        to: profile.email,
+        userId: profile.id,
+        dedupeKey: `subscription_cancelled:${sub.id}`,
+        data: { name, accessUntil: grantsAccess ? accessUntil : null },
+      })
+    }
+    await notifyAdmin('cancellation', who, { subscriptionId: sub.id, plan, accessUntil: grantsAccess ? accessUntil : null })
+  } else if (transition === 'ended' && sub.status === 'EXPIRED' && lostAccess && profile.email) {
+    await sendEmail({
+      template: 'subscription_ended',
+      to: profile.email,
+      userId: profile.id,
+      dedupeKey: `subscription_ended:${sub.id}`,
+      data: { name },
+    })
+  }
+  if (paymentFailed) {
+    // One mail per failure streak per month; 'strict' so a missing log can never turn retries into spam.
+    const bucket = nowIso.slice(0, 7)
+    if (profile.email) {
+      await sendEmail({
+        template: 'payment_failed',
+        to: profile.email,
+        userId: profile.id,
+        dedupeKey: `payment_failed:${sub.id}:${bucket}`,
+        dedupe: 'strict',
+        data: { name },
+      })
+    }
+    await notifyAdmin('payment_failed', who, { subscriptionId: sub.id, plan, bucket })
   }
 
-  return { ok: true, userId: profile.id, transition, accessUntil }
+  return { ok: true, userId: profile.id, transition, accessUntil, status: sub.status, plan, paymentFailed }
 }

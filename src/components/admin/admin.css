@@ -252,3 +252,110 @@ html:has(.adm-dialog[open]) {
   opacity: 0.55;
   cursor: wait;
 }
+
+/* ── Customers back-office ───────────────────────────── */
+/* A chip that asks for attention (failed payment, suspended). Text + border in danger: 5.9:1 on paper. */
+.ng-chip.adm-chip-alert {
+  border-color: var(--color-danger);
+  background: var(--color-chalk);
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}
+
+/* Stats grid with four columns (money view) */
+@media (min-width: 768px) {
+  .adm-stats--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.adm-stat dd small {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-body);
+  color: var(--color-ink-soft);
+}
+
+/* A whole list row that is one link (customers on a phone, attention list) */
+.adm-rowlink {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding-block: 0.9rem;
+  text-align: start;
+  transition: background-color 0.3s;
+}
+.adm-rowlink:hover {
+  background: var(--color-paper);
+}
+.adm-rowlink:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Timeline (billing events, e-mails): date column + text, hairline rows */
+.adm-timeline {
+  border-top: 1px solid var(--color-ink);
+}
+.adm-timeline > li {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--color-line);
+}
+@media (min-width: 640px) {
+  .adm-timeline > li {
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+}
+
+/* "Not available yet" / empty panel */
+.adm-empty {
+  border: 1px solid var(--color-line);
+  background: var(--color-chalk);
+  padding: 1.25rem 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--color-ink-soft);
+}
+
+/* Go-live checklist */
+.adm-check {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.adm-check-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid currentColor;
+  font-size: 0.8125rem;
+  font-weight: var(--weight-strong);
+  line-height: 1;
+}
+.adm-check[data-state='ok'] .adm-check-mark {
+  color: var(--color-success);
+}
+.adm-check[data-state='fail'] .adm-check-mark {
+  color: var(--color-danger);
+}
+.adm-check[data-state='warn'] .adm-check-mark,
+.adm-check[data-state='unknown'] .adm-check-mark {
+  color: var(--color-muted);
+}
+.adm-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  unicode-bidi: isolate;
+  direction: ltr;
+  overflow-wrap: anywhere;
+}

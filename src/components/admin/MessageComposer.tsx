@@ -6,14 +6,14 @@ import { Button, CheckIcon, Chip, CloseIcon, Field } from '@/components/site'
 import { ConfirmDialog, adminRequest } from './Modal'
 import { AUDIENCE_LABEL, inAudience, type Audience } from './model'
 
-type Recipient = { id: string; name: string; email: string | null; user_type: string | null }
+type Recipient = { id: string; name: string; email: string | null; user_type: string | null; optIn: boolean }
 type Target = Audience | 'specific'
 type Channel = 'both' | 'email' | 'site'
-type Delivery = 'sent' | 'failed' | 'skipped' | null
+type Delivery = 'sent' | 'failed' | 'skipped' | 'not_opted_in' | null
 
 type BroadcastResponse = {
   count: number
-  email: { sent: number; failed: number; skipped: number } | null
+  email: { sent: number; failed: number; skipped: number; notOptedIn?: number } | null
   site: { sent: number; failed: number } | null
   results: { id: string; name: string; email: Delivery; site: Delivery }[]
 }
@@ -23,8 +23,8 @@ type SentMessage = BroadcastResponse & { key: number; subject: string; to: strin
 const TARGETS: Target[] = ['all', 'subscription', 'trial', 'free', 'specific']
 
 const CHANNELS: { value: Channel; label: string; note: string }[] = [
-  { value: 'both', label: 'מייל וגם הודעה באתר', note: 'במייל ובפעמון שבאתר' },
-  { value: 'email', label: 'מייל בלבד', note: 'במייל' },
+  { value: 'both', label: 'ניוזלטר במייל וגם הודעה באתר', note: 'במייל ובפעמון שבאתר' },
+  { value: 'email', label: 'ניוזלטר במייל בלבד', note: 'במייל' },
   { value: 'site', label: 'הודעה באתר בלבד', note: 'בפעמון שבאתר' },
 ]
 
@@ -32,6 +32,7 @@ const DELIVERY_LABEL: Record<Exclude<Delivery, null>, string> = {
   sent: 'נשלח',
   failed: 'נכשל',
   skipped: 'אין כתובת מייל',
+  not_opted_in: 'לא אישרה ניוזלטר',
 }
 
 function DeliveryCell({ value }: { value: Delivery }) {
@@ -69,6 +70,10 @@ export function MessageComposer({ users }: { users: Recipient[] }) {
 
   const selectedUsers = users.filter((u) => selected.has(u.id))
   const recipientCount = target === 'specific' ? selected.size : audienceCounts[target]
+  /** Of the chosen recipients, how many agreed to marketing e-mail and have an address. */
+  const emailCount = users.filter(
+    (u) => u.optIn && !!u.email && (target === 'specific' ? selected.has(u.id) : inAudience(u, target)),
+  ).length
   const targetLabel = target === 'specific' ? 'בחירה ידנית' : AUDIENCE_LABEL[target]
   const channelNote = CHANNELS.find((c) => c.value === channel)?.note ?? ''
 
@@ -217,6 +222,10 @@ export function MessageComposer({ users }: { users: Recipient[] }) {
               <span>{option.label}</span>
             </label>
           ))}
+          <p className="text-sm leading-relaxed text-muted">
+            ניוזלטר במייל נשלח רק למי שאישרה לקבל דיוור (בהרשמה או באזור האישי). לנושא המייל מתווספת המילה ״פרסומת״, ובתחתיתו
+            קישור להסרה — כך דורש החוק. הודעה באתר מגיעה לכל מי שנבחרה.
+          </p>
         </fieldset>
 
         <div className="grid gap-5">
@@ -252,6 +261,12 @@ export function MessageComposer({ users }: { users: Recipient[] }) {
           <p className="text-ink-soft">
             תישלח אל <strong className="font-medium text-ink">{recipientCount} נמענות</strong> ({targetLabel}), {channelNote}.
           </p>
+          {channel !== 'site' && (
+            <p className="text-sm text-ink-soft">
+              מתוכן <strong className="font-medium text-ink">{emailCount}</strong> אישרו קבלת ניוזלטר ויקבלו את המייל.
+              {channel === 'email' && emailCount === 0 ? ' כרגע אין למי לשלוח במייל.' : ''}
+            </p>
+          )}
           <Button type="submit" arrow className="justify-self-start" disabled={sending}>
             המשך לשליחה
           </Button>
@@ -264,7 +279,7 @@ export function MessageComposer({ users }: { users: Recipient[] }) {
         </h2>
         {sent.length === 0 ? (
           <p className="py-6 text-sm leading-relaxed text-ink-soft">
-            אחרי שליחה יופיע כאן פירוט: למי נשלח, ולמי לא הצלחנו לשלוח. הרשימה נשמרת רק עד שתצאי מהעמוד.
+            אחרי שליחה יופיע כאן פירוט לפי נמענת: למי נשלח, ולמי לא הצלחנו לשלוח.
           </p>
         ) : (
           <ul aria-live="polite">
@@ -284,6 +299,7 @@ export function MessageComposer({ users }: { users: Recipient[] }) {
                           מייל: {item.email.sent} נשלחו
                           {item.email.failed > 0 && <span className="font-medium text-danger"> · {item.email.failed} נכשלו</span>}
                           {item.email.skipped > 0 && ` · ${item.email.skipped} בלי כתובת מייל`}
+                          {(item.email.notOptedIn ?? 0) > 0 && ` · ${item.email.notOptedIn} לא אישרו ניוזלטר`}
                         </span>
                       </li>
                     )}
@@ -344,6 +360,7 @@ export function MessageComposer({ users }: { users: Recipient[] }) {
       >
         <p>
           ״{subject.trim()}״ תישלח אל {recipientCount} נמענות ({targetLabel}), {channelNote}.
+          {channel !== 'site' ? ` המייל יגיע ל־${emailCount} שאישרו ניוזלטר.` : ''}
         </p>
         <p className="mt-2 font-medium text-ink">אחרי השליחה אי אפשר לבטל.</p>
       </ConfirmDialog>

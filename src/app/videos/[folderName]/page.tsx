@@ -5,6 +5,7 @@ import { ButtonLink, PageShell } from '@/components/site'
 import { BackLink } from '@/components/library/BackLink'
 import { FolderLessons } from '@/components/library/FolderLessons'
 import { lessonsLabel, safeDecode } from '@/components/library/format'
+import { toCardLesson } from '@/components/library/LibraryLessonCard'
 import { LibraryNotice } from '@/components/library/LibraryNotice'
 import { getViewer } from '@/components/library/viewer'
 import '@/components/library/library.css'
@@ -80,16 +81,7 @@ export default async function FolderPage({ params, searchParams }: Props) {
       ) : (
         <FolderLessons
           key={folder.name}
-          lessons={folder.lessons.map(({ id, href, title, description, duration, thumbnail, folderName: f, category }) => ({
-            id,
-            href,
-            title,
-            description,
-            duration,
-            thumbnail,
-            folderName: f,
-            category,
-          }))}
+          lessons={folder.lessons.map(toCardLesson)}
           subfolders={folder.subfolders.map((s) => s.name)}
           progress={toProgressMap(rows)}
           locked={!viewer.hasAccess}

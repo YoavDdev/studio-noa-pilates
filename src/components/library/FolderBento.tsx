@@ -7,6 +7,8 @@ export type BentoFolder = {
   href: string
   subtitle: string
   imageUrl: string | null
+  /** CSS object-position of the image */
+  imagePosition?: string
   lessonCount: number
   topics: string[]
 }
@@ -59,6 +61,7 @@ export function FolderBento({ folders }: { folders: BentoFolder[] }) {
                 label={`תמונת קטגוריה — ${folder.name}`}
                 ratio={RATIO[spans[i]]}
                 src={folder.imageUrl}
+                objectPosition={folder.imagePosition}
                 alt=""
                 tone={TONES[i % TONES.length]}
                 seed={i}

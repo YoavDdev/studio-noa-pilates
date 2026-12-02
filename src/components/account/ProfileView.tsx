@@ -7,6 +7,7 @@ import { Button, ButtonLink, Card, Chip, Field, SectionHead } from '@/components
 import { PRICES } from '@/config/site'
 import { useAuth } from '@/contexts/AuthContext'
 import { accessLabel, formatHebrewDate, trialRemainingText, type AccessState } from '@/lib/access'
+import { createClientSupabase } from '@/lib/supabase'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Notice } from './Notice'
 import './account.css'
@@ -289,6 +290,8 @@ export function ProfileView({
         </Card>
       </aside>
 
+      <NewsletterConsent />
+
       <section className="lg:col-span-7" aria-labelledby="profile-account">
         <SectionHead num="03" label="חשבון" title="יציאה מהחשבון" id="profile-account" reveal={false} />
         <div className="mt-8 grid justify-items-start gap-5 border-t border-ink pt-8">
@@ -329,5 +332,57 @@ export function ProfileView({
         )}
       </ConfirmDialog>
     </div>
+  )
+}
+
+/**
+ * Newsletter consent (profiles.marketing_opt_in) — the one billing-adjacent column a user may
+ * change herself (see protect_profile_columns). Renders nothing until the column exists.
+ * Receipts, payment and account e-mails are not affected by this switch.
+ */
+function NewsletterConsent() {
+  const { user, profile, refreshProfile } = useAuth()
+  const stored = (profile as { marketing_opt_in?: boolean | null } | null)?.marketing_opt_in
+  const [value, setValue] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  if (!user || stored === undefined || stored === null) return null
+  const checked = value ?? stored
+
+  const onToggle = async (next: boolean) => {
+    const supabase = createClientSupabase()
+    if (!supabase || busy) return
+    setBusy(true)
+    setValue(next)
+    const { error } = await supabase.from('profiles').update({ marketing_opt_in: next }).eq('id', user.id)
+    if (error) {
+      setValue(!next)
+      toast.error('לא הצלחנו לשמור. נסי שוב בעוד רגע.')
+    } else {
+      toast.success(next ? 'נרשמת לעדכונים במייל' : 'הוסרת מהעדכונים במייל')
+      void refreshProfile()
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section className="lg:col-span-7" aria-labelledby="profile-newsletter">
+      <h2 id="profile-newsletter" className="type-h4 border-b border-ink pb-3">
+        עדכונים במייל
+      </h2>
+      <label className="mt-6 flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          className="mt-1 h-[1.125rem] w-[1.125rem] flex-none accent-ink"
+          checked={checked}
+          disabled={busy}
+          onChange={(e) => void onToggle(e.target.checked)}
+        />
+        <span className="type-body">
+          אני מאשרת לקבל במייל ניוזלטר ועדכונים על שיעורים חדשים. אפשר לבטל בכל רגע — כאן, או בקישור שבתחתית כל מייל.
+          <span className="mt-1 block text-sm text-muted">אישורי תשלום והודעות על המנוי שלך יישלחו בכל מקרה.</span>
+        </span>
+      </label>
+    </section>
   )
 }

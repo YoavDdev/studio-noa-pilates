@@ -1,15 +1,13 @@
 import { NextResponse } from 'next/server'
-import { Resend } from 'resend'
 import { z } from 'zod'
 import { AUDIENCE_USER_TYPES } from '@/components/admin/model'
-import { SITE } from '@/config/site'
-import { escapeHtml } from '@/lib/email'
+import { isMissingSchema } from '@/components/admin/server'
+import { sendNewsletter } from '@/lib/email'
 import { jsonError, logFailure, parseJson, requireAdmin } from '../_lib/guard'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const EMAIL_BATCH = 100 // Resend batch limit
 const MAX_RECIPIENTS = 2000
 
 const bodySchema = z
@@ -26,28 +24,15 @@ const bodySchema = z
   })
   .refine((v) => (v.audience === undefined) !== (v.userIds === undefined), { message: 'יש לבחור למי לשלוח' })
 
-type DeliveryStatus = 'sent' | 'failed' | 'skipped'
-type Recipient = { id: string; email: string | null; full_name: string | null }
+type DeliveryStatus = 'sent' | 'failed' | 'skipped' | 'not_opted_in'
+type Recipient = { id: string; email: string | null; full_name: string | null; marketing_opt_in?: boolean | null }
 
-function emailHtml(body: string) {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://noaguralnik.co.il').replace(/\/$/, '')
-  return `<!DOCTYPE html>
-<html dir="rtl" lang="he">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background:#faf7f1;font-family:Arial,Helvetica,sans-serif;direction:rtl;">
-  <div style="max-width:560px;margin:40px auto;background:#fdfcfa;border:1px solid #1a1410;">
-    <div style="padding:28px 36px;border-bottom:1px solid #ddd3c3;font-size:20px;color:#1a1410;">${escapeHtml(SITE.name)}</div>
-    <div style="padding:32px 36px;color:#4a3f33;font-size:16px;line-height:1.8;">${escapeHtml(body).replace(/\r?\n/g, '<br>')}</div>
-    <div style="padding:20px 36px;border-top:1px solid #ddd3c3;font-size:13px;">
-      <a href="${siteUrl}" style="color:#1a1410;">לכניסה לאתר</a>
-    </div>
-  </div>
-</body>
-</html>`
-}
-
-// Sends one message to a group or to chosen users: by email, as an in-site
-// message (the bell), or both. Answers with one result per recipient.
+// The newsletter / system message: one message to a group or to chosen customers — by e-mail,
+// as an in-site message (the bell), or both. Answers with one result per recipient.
+//   · e-mail goes through the shared sender (src/lib/email.ts): branded layout, unsubscribe link,
+//     one email_log row per recipient
+//   · e-mail is marketing mail and OPT-IN: only customers with profiles.marketing_opt_in = true get it;
+//     the in-site message is not e-mail and reaches everyone chosen
 export async function POST(request: Request) {
   const guard = await requireAdmin()
   if (!guard.ok) return guard.response
@@ -57,17 +42,22 @@ export async function POST(request: Request) {
   const { subject, body, channel, audience, userIds } = parsed.data
 
   try {
-    let query = guard.supabase.from('profiles').select('id, email, full_name').limit(MAX_RECIPIENTS)
-    if (userIds) query = query.in('id', userIds)
-    else if (audience && audience !== 'all') query = query.in('user_type', AUDIENCE_USER_TYPES[audience])
-    const { data, error } = await query
+    const read = (columns: string) => {
+      let query = guard.supabase.from('profiles').select(columns).limit(MAX_RECIPIENTS)
+      if (userIds) query = query.in('id', userIds)
+      else if (audience && audience !== 'all') query = query.in('user_type', AUDIENCE_USER_TYPES[audience])
+      return query
+    }
+    let { data, error } = await read('id, email, full_name, marketing_opt_in')
+    // Before the customers-billing migration there is no consent column — so nobody has opted in, and no e-mail goes out.
+    if (error && isMissingSchema(error)) ({ data, error } = await read('id, email, full_name'))
     if (error) throw error
-    const recipients = (data ?? []) as Recipient[]
+    const recipients = (data ?? []) as unknown as Recipient[]
     if (recipients.length === 0) return jsonError('לא נמצאו נמענות לשליחה', 404)
 
     const wantsEmail = channel !== 'site'
     const wantsSite = channel !== 'email'
-    const emailStatus = new Map<string, DeliveryStatus>()
+    let emailStatus = new Map<string, DeliveryStatus>()
     const siteStatus = new Map<string, DeliveryStatus>()
 
     if (wantsSite) {
@@ -79,40 +69,22 @@ export async function POST(request: Request) {
     }
 
     if (wantsEmail) {
-      const withEmail = recipients.filter((r) => !!r.email)
-      for (const r of recipients) emailStatus.set(r.id, r.email ? 'failed' : 'skipped')
-
-      const apiKey = process.env.RESEND_API_KEY
-      if (!apiKey) {
-        console.error('[admin] broadcast: RESEND_API_KEY is not set')
-      } else {
-        const resend = new Resend(apiKey)
-        const from = `${SITE.name} <${process.env.RESEND_FROM_EMAIL || 'noreply@noaguralnik.co.il'}>`
-        const html = emailHtml(body)
-        for (let i = 0; i < withEmail.length; i += EMAIL_BATCH) {
-          const chunk = withEmail.slice(i, i + EMAIL_BATCH)
-          try {
-            const result = await resend.batch.send(chunk.map((r) => ({ from, to: r.email as string, subject, html })))
-            if (result.error) logFailure('broadcast email batch', result.error)
-            else for (const r of chunk) emailStatus.set(r.id, 'sent')
-          } catch (batchError) {
-            logFailure('broadcast email batch', batchError)
-          }
-        }
-      }
+      emailStatus = (await sendNewsletter(recipients, { subject, body })).results
     }
 
     const results = recipients.map((r) => ({
       id: r.id,
       name: r.full_name?.trim() || r.email || 'ללא שם',
-      email: emailStatus.get(r.id) ?? null,
+      email: wantsEmail ? (emailStatus.get(r.id) ?? 'failed') : null,
       site: siteStatus.get(r.id) ?? null,
     }))
     const count = (status: DeliveryStatus, key: 'email' | 'site') => results.filter((r) => r[key] === status).length
 
     return NextResponse.json({
       count: recipients.length,
-      email: wantsEmail ? { sent: count('sent', 'email'), failed: count('failed', 'email'), skipped: count('skipped', 'email') } : null,
+      email: wantsEmail
+        ? { sent: count('sent', 'email'), failed: count('failed', 'email'), skipped: count('skipped', 'email'), notOptedIn: count('not_opted_in', 'email') }
+        : null,
       site: wantsSite ? { sent: count('sent', 'site'), failed: count('failed', 'site') } : null,
       results,
     })

@@ -18,7 +18,7 @@ export function PasswordField({ label, error, hint, id: idProp, ...input }: Prop
   const auto = useId()
   const id = idProp ?? auto
   const [visible, setVisible] = useState(false)
-  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(' ') || undefined
+  const describedBy = [error ? `${id}-error` : null, hint && !error ? `${id}-hint` : null].filter(Boolean).join(' ') || undefined
 
   return (
     <div className="ng-field">

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
+import { GoogleConsentNote } from '@/components/legal/ConsentLinks'
 import { Button, ButtonLink, Field } from '@/components/site'
 import { useAuth } from '@/contexts/AuthContext'
 import { TRIAL_DAYS } from '@/lib/access'
@@ -109,6 +110,7 @@ export function LoginForm({ next, errorCode }: { next: string | null; errorCode:
         או
       </p>
 
+      <GoogleConsentNote mode="login" />
       <GoogleButton label="כניסה עם Google" loading={busy === 'google'} disabled={busy !== null} onClick={onGoogle} />
 
       <p className="acct-foot acct-small">

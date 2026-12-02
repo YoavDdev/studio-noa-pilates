@@ -11,9 +11,12 @@
 // optional here: if it is slow, down or the table is missing, folders are
 // still returned with Vimeo data and the fallback copy.
 import { cache } from 'react'
+import { revalidateTag } from 'next/cache'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { getFolderDefaults } from '@/config/folder-metadata'
+import { resolveFolderCover, type FolderCover } from '@/lib/folder-covers'
 import {
+  VIMEO_CACHE_TAG,
   VimeoConfigError,
   listVimeoFolderLessons,
   listVimeoProjects,
@@ -59,6 +62,15 @@ export interface Subfolder {
 
 /** A lesson placed in the library. */
 export interface LibraryLesson extends Lesson {
+  /**
+   * The title to show. Usually Vimeo's; when that looks like a raw file name
+   * ("FullSizeRender", "IMG_1234.MOV") it is replaced by "<folder> · שיעור N".
+   */
+  title: string
+  /** The title exactly as it is in Vimeo */
+  vimeoTitle: string
+  /** true when `title` is the generated fallback (the Vimeo title needs renaming) */
+  titleIsFallback: boolean
   /** Name of the top-level folder the lesson is listed under */
   folderName: string
   /** Name of the subfolder it sits in, or null when it is directly in the top-level folder */
@@ -73,6 +85,8 @@ export interface LibraryFolder extends TopLevelFolder {
   subfolders: Subfolder[]
   /** Lessons of the folder and its subfolders, newest first */
   lessons: LibraryLesson[]
+  /** Admin image, else a curated still, else the newest lesson's thumbnail, else null (see folder-covers.ts) */
+  cover: FolderCover | null
 }
 
 export interface Library {
@@ -136,7 +150,10 @@ function anonSettingsClient(revalidate: number): SettingsClient | null {
     global: {
       // Let Next cache the settings read alongside the Vimeo response.
       fetch: (input, init) =>
-        fetch(input, { ...init, ...(revalidate > 0 ? { next: { revalidate } } : { cache: 'no-store' as const }) }),
+        fetch(input, {
+          ...init,
+          ...(revalidate > 0 ? { next: { revalidate, tags: [VIMEO_CACHE_TAG] } } : { cache: 'no-store' as const }),
+        }),
     },
   }) as unknown as SettingsClient
 }
@@ -266,6 +283,23 @@ export async function getTopLevelFoldersSafe(options?: LoadOptions): Promise<Top
   }
 }
 
+const FILENAME_TITLE = new RegExp(
+  [
+    '^fullsizerender',
+    '^(img|mov|vid|mvi|dsc|dscn|pxl|gopr|trim|clip|video|movie|untitled|rpreplay|whatsapp video|screen recording)[ _-]?[\\d(]',
+    '^(video|movie|untitled|final|export|render)$',
+    '\\.(mp4|mov|m4v|avi|mkv|webm)$',
+    '^[\\d _.()-]+$',
+    '^copy of ',
+  ].join('|'),
+  'i',
+)
+
+/** "FullSizeRender", "IMG_4821", "VID 2025-12-10.mov", "20251210_101500" — a file name, not a lesson name. */
+export function looksLikeFilename(title: string): boolean {
+  return FILENAME_TITLE.test(title.trim())
+}
+
 const byNewest = (a: Lesson, b: Lesson) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)
 
 async function loadLibrary(options: LoadOptions): Promise<Library> {
@@ -293,16 +327,33 @@ async function loadLibrary(options: LoadOptions): Promise<Library> {
       const seen = new Set<string>()
       const lessons: LibraryLesson[] = []
       const add = (items: Lesson[], category: string | null) => {
+        // Ordinal inside its own (sub)folder, oldest = 1 — only used for the fallback title.
+        const oldestFirst = [...items].sort(byNewest).reverse()
         for (const lesson of items) {
           if (seen.has(lesson.id)) continue
           seen.add(lesson.id)
-          lessons.push({ ...lesson, folderName: folder.name, category, href: lessonHref(folder.name, lesson.id) })
+          const fallback = looksLikeFilename(lesson.title)
+          lessons.push({
+            ...lesson,
+            title: fallback ? `${category ?? folder.name} · שיעור ${oldestFirst.indexOf(lesson) + 1}` : lesson.title,
+            vimeoTitle: lesson.title,
+            titleIsFallback: fallback,
+            folderName: folder.name,
+            category,
+            href: lessonHref(folder.name, lesson.id),
+          })
         }
       }
       add(direct, null)
       nested.forEach((items, i) => add(items, subfolders[i].name))
       lessons.sort(byNewest)
-      return { ...folder, href: folderHref(folder.name), subfolders, lessons }
+      return {
+        ...folder,
+        href: folderHref(folder.name),
+        subfolders,
+        lessons,
+        cover: resolveFolderCover(folder.name, folder.image_url, lessons),
+      }
     }),
   )
 
@@ -322,6 +373,18 @@ export const getLibrary = cache(async (): Promise<Library | null> => {
     return null
   }
 })
+
+/**
+ * Drop every cached Vimeo response, so the next request re-reads folders and
+ * lessons from Vimeo. Without it the library refreshes by itself every
+ * FOLDERS_REVALIDATE_SECONDS. SERVER ONLY, and it does no auth of its own:
+ * call it from a server action or route handler that has already checked the
+ * caller is an admin (POST /api/folders/refresh does exactly that).
+ */
+export function refreshLibrary(): void {
+  // { expire: 0 } = expire now: the very next read goes to Vimeo instead of serving the stale copy once more.
+  revalidateTag(VIMEO_CACHE_TAG, { expire: 0 })
+}
 
 /** A top-level folder by its name (as it appears in the URL, decoded). */
 export function findFolder(library: Library, folderName: string): LibraryFolder | null {

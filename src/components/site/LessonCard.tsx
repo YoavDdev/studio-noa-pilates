@@ -24,6 +24,8 @@ export type LessonCardProps = {
   /** Extra chips after duration/level */
   meta?: ReactNode
   ratio?: string
+  /** CSS object-position of the thumbnail inside the frame (default centre) */
+  objectPosition?: string
   /** Placeholder look when there is no thumbnail */
   tone?: PlaceholderTone
   seed?: number
@@ -58,6 +60,7 @@ export function LessonCard({
   locked = false,
   meta,
   ratio = '16/9',
+  objectPosition,
   tone = 'sand',
   seed = 0,
   sizes = '(max-width: 700px) 74vw, 21rem',
@@ -78,6 +81,7 @@ export function LessonCard({
           tone={tone}
           seed={seed}
           sizes={sizes}
+          objectPosition={objectPosition}
           bare
         />
         {time && (

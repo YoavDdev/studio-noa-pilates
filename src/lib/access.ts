@@ -13,8 +13,13 @@
  *                             'Manual' = complimentary access granted by an admin (never touched by PayPal sync)
  *   paypal_status             last known PayPal status: ACTIVE | APPROVED | CANCELLED | SUSPENDED | EXPIRED
  *   cancellation_date         when the cancellation was requested
- *   paypal_cancellation_date  ACCESS-UNTIL: end of the period already paid for
- *                             (only meaningful while paypal_status = CANCELLED / EXPIRED)
+ *   current_period_end        end of the period already paid for: the next charge date while
+ *                             active, ACCESS-UNTIL once cancelled
+ *   paypal_cancellation_date  legacy access-until (rows written before current_period_end
+ *                             existed) — read only as a fallback
+ *   plan / paypal_plan_id     'monthly' | 'yearly' and the PayPal plan behind it
+ *   payment_failed_at         a charge failed and PayPal is still retrying (status stays ACTIVE);
+ *                             access continues until PayPal suspends the subscription
  *
  * All of these are written only by the server (service role) — see src/lib/paypal.ts.
  */
@@ -35,16 +40,34 @@ export interface AccessProfile {
   paypal_subscription_id?: string | null
   cancellation_date?: string | null
   paypal_cancellation_date?: string | null
+  current_period_end?: string | null
+  plan?: string | null
+  payment_failed_at?: string | null
 }
 
-/** Columns to select when all you need is an access decision. */
+/**
+ * Columns to select when all you need is an access decision.
+ * Deliberately the pre-2026-12-03 set: selecting a column that does not exist yet would fail
+ * the whole query (and lock everyone out), so the newer optional columns (current_period_end,
+ * plan, payment_failed_at) are only read by callers that select `*`.
+ */
 export const ACCESS_COLUMNS =
   'is_admin, user_type, subscription_id, trial_start_date, paypal_status, paypal_subscription_id, cancellation_date, paypal_cancellation_date'
 
 export type AccessState =
   | { kind: 'admin'; hasAccess: true }
-  /** Paying subscriber, renewing. */
-  | { kind: 'active'; hasAccess: true }
+  /**
+   * Paying subscriber, renewing — or complimentary access (`manual`).
+   * `paymentFailed`: the last charge failed and PayPal is retrying; access continues meanwhile.
+   */
+  | {
+      kind: 'active'
+      hasAccess: true
+      manual?: boolean
+      paymentFailed?: boolean
+      plan?: 'monthly' | 'yearly' | null
+      renewsAt?: string | null
+    }
   /** Cancelled, but the period already paid for has not ended yet. */
   | { kind: 'cancelled'; hasAccess: true; until: string }
   | { kind: 'trial'; hasAccess: true; daysLeft: number; endsAt: string }
@@ -96,12 +119,27 @@ function trialEndsAt(trialStartDate: string): string {
   return new Date(new Date(trialStartDate).getTime() + TRIAL_DAYS * DAY_MS).toISOString()
 }
 
+function validIso(value: string | null | undefined): string | null {
+  if (!value) return null
+  const t = Date.parse(value)
+  return Number.isNaN(t) ? null : new Date(t).toISOString()
+}
+
+/**
+ * End of the period already paid for. `current_period_end` is the source of truth;
+ * `paypal_cancellation_date` is the legacy column that used to carry it.
+ */
+export function accessUntilOf(profile: AccessProfile | null | undefined): string | null {
+  if (!profile) return null
+  return validIso(profile.current_period_end) ?? validIso(profile.paypal_cancellation_date)
+}
+
 /** The single access decision. Everything else in the app derives from this. */
 export function resolveAccess(profile: AccessProfile | null | undefined, now: Date = new Date()): AccessState {
   if (!profile) return { kind: 'free', hasAccess: false }
   if (isAdminProfile(profile)) return { kind: 'admin', hasAccess: true }
   // Complimentary access wins over whatever PayPal says about an old subscription.
-  if (isManualGrant(profile)) return { kind: 'active', hasAccess: true }
+  if (isManualGrant(profile)) return { kind: 'active', hasAccess: true, manual: true }
 
   const status = profile.paypal_status ?? null
   const subscriberType = profile.user_type === 'subscription' || profile.user_type === 'premium'
@@ -111,14 +149,23 @@ export function resolveAccess(profile: AccessProfile | null | undefined, now: Da
     (status && ACTIVE_STATUSES.has(status) && (subscriberType || isPayPalSubscriptionId(profile.subscription_id))) ||
     (subscriberType && (!status || !INACTIVE_STATUSES.has(status)))
   ) {
-    return { kind: 'active', hasAccess: true }
+    const live = !!status && ACTIVE_STATUSES.has(status)
+    return {
+      kind: 'active',
+      hasAccess: true,
+      // No live PayPal subscription behind it → access given by hand (legacy rows without the marker).
+      manual: !live,
+      paymentFailed: live && !!profile.payment_failed_at,
+      plan: live && (profile.plan === 'monthly' || profile.plan === 'yearly') ? profile.plan : null,
+      renewsAt: live ? validIso(profile.current_period_end) : null,
+    }
   }
 
   // Cancelled but paid through.
-  if (status === 'CANCELLED' && profile.paypal_cancellation_date) {
-    const until = new Date(profile.paypal_cancellation_date)
-    if (!Number.isNaN(until.getTime()) && until.getTime() > now.getTime()) {
-      return { kind: 'cancelled', hasAccess: true, until: until.toISOString() }
+  if (status === 'CANCELLED') {
+    const until = accessUntilOf(profile)
+    if (until && Date.parse(until) > now.getTime()) {
+      return { kind: 'cancelled', hasAccess: true, until }
     }
   }
 

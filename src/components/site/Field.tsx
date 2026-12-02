@@ -34,7 +34,7 @@ export function Field(props: FieldProps) {
   const auto = useId()
   const id = idProp ?? auto
   const describedBy =
-    [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(' ') || undefined
+    [error ? `${id}-error` : null, hint && !error ? `${id}-hint` : null].filter(Boolean).join(' ') || undefined
 
   const shared = {
     id,

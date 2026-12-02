@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import {
   Button,
   ButtonLink,
@@ -16,7 +17,8 @@ import {
 } from '@/components/site'
 
 // Living reference for docs/design-system.md — every shared component on one page.
-// Internal: not linked from the site, not indexed. Safe to delete after the migration.
+// DEVELOPMENT ONLY: in a production build the route answers 404 (see the guard in the page).
+// Not linked from the site, not indexed, disallowed in robots.txt.
 export const metadata: Metadata = {
   title: 'מדריך עיצוב',
   robots: { index: false, follow: false },
@@ -53,6 +55,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export default function StyleguidePage() {
+  if (process.env.NODE_ENV === 'production') notFound()
   return (
     <PageShell
       width="full"

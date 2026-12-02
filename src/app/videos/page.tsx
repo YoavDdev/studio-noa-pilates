@@ -3,13 +3,20 @@ import type { Metadata } from 'next'
 import { ButtonLink, LockIcon, PageShell, Rail, Section, SectionHead } from '@/components/site'
 import { FolderBento } from '@/components/library/FolderBento'
 import { lessonsLabel } from '@/components/library/format'
-import { LibraryLessonCard, type CardLesson } from '@/components/library/LibraryLessonCard'
+import { LibraryLessonCard, toCardLesson, type CardLesson } from '@/components/library/LibraryLessonCard'
 import { LibraryNotice } from '@/components/library/LibraryNotice'
 import { SearchForm } from '@/components/library/SearchForm'
 import { getViewer } from '@/components/library/viewer'
 import '@/components/library/library.css'
 import { allLessons, getLibrary, lessonHref } from '@/lib/folders'
-import { getProgressForUser, progressRatio, toProgressMap, type LessonProgress } from '@/lib/progress'
+import {
+  getProgressForUser,
+  progressRatio,
+  remainingSeconds,
+  summarisePractice,
+  toProgressMap,
+  type LessonProgress,
+} from '@/lib/progress'
 
 export const metadata: Metadata = { title: 'ספריית השיעורים' }
 
@@ -18,7 +25,7 @@ const CONTINUE_SIZE = 12
 /** A lesson counts as "started" once this much of it was watched. */
 const MIN_STARTED_SECONDS = 5
 
-type ContinueItem = { lesson: CardLesson; ratio: number }
+type ContinueItem = { lesson: CardLesson; ratio: number; remainingSeconds: number }
 
 /** In-progress lessons, most recent first — fresh data from the library when it loaded, the stored copy otherwise. */
 function continueItems(rows: LessonProgress[], lessons: Map<string, CardLesson> | null): ContinueItem[] {
@@ -39,7 +46,7 @@ function continueItems(rows: LessonProgress[], lessons: Map<string, CardLesson> 
       }
     }
     if (!lesson) continue // the lesson was removed from the library
-    items.push({ lesson, ratio: progressRatio(row) })
+    items.push({ lesson, ratio: progressRatio(row), remainingSeconds: remainingSeconds(row) })
     if (items.length === CONTINUE_SIZE) break
   }
   return items
@@ -52,7 +59,8 @@ export default async function VideosPage() {
   const locked = !viewer.hasAccess
 
   const folders = library?.folders ?? []
-  const lessonsById = library ? new Map<string, CardLesson>(allLessons(library).map((l) => [l.id, l])) : null
+  const lessonsById = library ? new Map<string, CardLesson>(allLessons(library).map((l) => [l.id, toCardLesson(l)])) : null
+  const practice = summarisePractice(rows)
   const resume = continueItems(rows, lessonsById)
   const railFolders = folders.filter((f) => f.lessons.length > 0)
 
@@ -81,14 +89,42 @@ export default async function VideosPage() {
         </Section>
       )}
 
+      {(practice.thisWeek > 0 || practice.completed > 0) && (
+        <div className="ng-wrap">
+          <dl className="lib-journey" aria-label="התרגול שלך">
+            {practice.thisWeek > 0 && (
+              <div>
+                <dt>
+                  <span className="type-num" dir="ltr">
+                    {practice.thisWeek}
+                  </span>
+                </dt>
+                <dd>{practice.thisWeek === 1 ? 'שיעור תרגלת השבוע' : 'שיעורים תרגלת השבוע'}</dd>
+              </div>
+            )}
+            {practice.completed > 0 && (
+              <div>
+                <dt>
+                  <span className="type-num" dir="ltr">
+                    {practice.completed}
+                  </span>
+                </dt>
+                <dd>{practice.completed === 1 ? 'שיעור השלמת עד היום' : 'שיעורים השלמת עד היום'}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      )}
+
       {resume.length > 0 && (
         <Section tone="ink" width="full" size="compact" label="ממשיכה מאיפה שעצרת">
           <Rail title="ממשיכה מאיפה שעצרת" count={lessonsLabel(resume.length)} size="lg">
-            {resume.map(({ lesson, ratio }, i) => (
+            {resume.map(({ lesson, ratio, remainingSeconds: left }, i) => (
               <LibraryLessonCard
                 key={lesson.id}
                 lesson={lesson}
-                progress={{ ratio, completed: false }}
+                progress={{ ratio, completed: false, remainingSeconds: left }}
+                showRemaining
                 locked={locked}
                 label={lesson.folderName}
                 seed={i}
@@ -127,7 +163,8 @@ export default async function VideosPage() {
                 name: f.name,
                 href: f.href,
                 subtitle: f.subtitle,
-                imageUrl: f.image_url,
+                imageUrl: f.cover?.src ?? null,
+                imagePosition: f.cover?.position,
                 lessonCount: f.lessons.length || f.totalVideoCount,
                 topics: f.subfolders.map((s) => s.name),
               }))}
@@ -150,7 +187,7 @@ export default async function VideosPage() {
                   {folder.lessons.slice(0, RAIL_SIZE).map((lesson, i) => (
                     <LibraryLessonCard
                       key={lesson.id}
-                      lesson={lesson}
+                      lesson={toCardLesson(lesson)}
                       progress={progress[lesson.id]}
                       locked={locked}
                       label={lesson.category}

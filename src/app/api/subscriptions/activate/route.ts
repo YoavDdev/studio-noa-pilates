@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminClientConfigured } from '@/lib/supabase/admin'
+import { recordBillingEvent } from '@/lib/billing/events'
 import {
   getSubscription,
   isPayPalCheckoutConfigured,
@@ -59,6 +60,14 @@ export async function POST(request: Request) {
 
     const result = await syncProfileWithSubscription(sub, { userId: user.id })
     if (!result.ok) return json({ error: 'sync_failed', message: 'לא הצלחנו לעדכן את המנוי. נסי שוב בעוד רגע.' }, 500)
+
+    await recordBillingEvent({
+      userId: user.id,
+      subscriptionId: sub.id,
+      eventType: 'SITE.SUBSCRIPTION.ACTIVATED',
+      statusAfter: sub.status,
+      plan,
+    })
 
     return json({ ok: true, plan })
   } catch {

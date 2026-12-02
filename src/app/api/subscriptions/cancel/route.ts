@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, isAdminClientConfigured } from '@/lib/supabase/admin'
+import { recordBillingEvent } from '@/lib/billing/events'
 import {
   cancelSubscription,
   getSubscription,
@@ -20,7 +21,8 @@ const json = (body: Record<string, unknown>, status = 200) =>
  * Cancels the caller's own subscription at PayPal. The subscription id is read
  * from her profile row on the server — the request body is ignored.
  * Access continues until the end of the period already paid for
- * (PayPal's `billing_info.next_billing_time`, captured BEFORE cancelling).
+ * (PayPal's `billing_info.next_billing_time`, captured BEFORE cancelling) and is then
+ * closed by the daily job (/api/cron/daily).
  */
 export async function POST() {
   const supabase = await createClient()
@@ -60,6 +62,14 @@ export async function POST() {
     const after = sub.status === 'EXPIRED' ? sub : { ...sub, status: 'CANCELLED' }
     const result = await syncProfileWithSubscription(after, { userId: user.id, accessUntil })
     if (!result.ok) return json({ error: 'sync_failed', message: 'המנוי בוטל ב-PayPal, אבל העדכון באתר מתעכב. רענני בעוד רגע.' }, 500)
+
+    await recordBillingEvent({
+      userId: user.id,
+      subscriptionId: sub.id,
+      eventType: 'SITE.SUBSCRIPTION.CANCELLED',
+      statusAfter: after.status,
+      plan: result.plan,
+    })
 
     return json({ ok: true, accessUntil: result.accessUntil })
   } catch {

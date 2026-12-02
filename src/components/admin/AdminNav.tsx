@@ -6,9 +6,10 @@ import { Container } from '@/components/site'
 
 const TABS = [
   { href: '/admin', label: 'סקירה' },
-  { href: '/admin/users', label: 'משתמשות' },
+  { href: '/admin/users', label: 'לקוחות' },
   { href: '/admin/folders', label: 'תיקיות' },
-  { href: '/admin/messages', label: 'הודעות' },
+  { href: '/admin/messages', label: 'הודעות וניוזלטר' },
+  { href: '/admin/billing', label: 'חיבור תשלומים' },
 ]
 
 /** Section nav of the admin area: one always-visible strip, scrolls sideways if it ever overflows. */

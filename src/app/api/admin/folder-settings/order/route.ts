@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { refreshLibrary } from '@/lib/folders'
 import { jsonError, logFailure, parseJson, requireAdmin } from '../../_lib/guard'
 
 export const dynamic = 'force-dynamic'
@@ -33,6 +34,9 @@ export async function POST(request: Request) {
     if (error) throw error
     if (!data || data.length !== rows.length) return jsonError('הסדר לא נשמר. נסי שוב', 500)
 
+    // The library caches folder settings together with the Vimeo responses (5 minutes):
+    // drop that cache too, so a hidden / reordered folder changes on the site right away.
+    refreshLibrary()
     revalidatePath('/')
     return NextResponse.json({ order: data })
   } catch (error) {

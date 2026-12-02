@@ -63,9 +63,21 @@ export const ABOUT = {
     { label: 'מדריכה משנת', value: '2015' },
     { label: 'דיסציפלינות', value: String(DISCIPLINES.length) },
   ],
+  // Stills from Noa's own lessons until proper photography exists — sources in public/img/stills/README.md.
+  // To swap: replace the file (same name) or change `src`; `position` is the CSS object-position.
   photos: {
-    portrait: 'תמונת נועה — דיוקן',
-    detail: 'פרט — ידיים על המקל',
+    portrait: {
+      label: 'תמונת נועה — דיוקן',
+      src: '/img/stills/about-portrait.jpg',
+      alt: 'נועה גורלניק עומדת על מזרן בסטודיו ונשענת על מקל עץ, לצד חלון עם וילון לבן',
+      position: '52% 30%',
+    },
+    detail: {
+      label: 'פרט — ידיים על המקל',
+      src: '/img/stills/about-detail.jpg',
+      alt: 'נועה כורעת על מזרן ומושיטה יד קדימה, אור שמש על רצפת העץ',
+      position: '45% 40%',
+    },
   },
 }
 
@@ -75,7 +87,12 @@ export const METHOD = {
   titleLines: ['תנועה ממקום', 'של הקשבה,', 'לא של מאבק.'],
   // TODO(noa): confirm
   body: 'חמישה עקרונות שחוזרים בכל שיעור. לא עוד אימון שצריך לשרוד, אלא שיטה שמלמדת את הגוף לנוע טוב יותר, לנשום עמוק יותר ולהרגיש בבית.',
-  photo: 'נועה מדגימה — עבודה עם מקל',
+  photo: {
+    label: 'נועה מדגימה — עבודה עם מקל',
+    src: '/img/stills/method-release.jpg',
+    alt: 'נועה שוכבת על מזרן בסטודיו, ידיים פרושות לצדדים וברכיים כפופות, ברגע של שחרור',
+    position: '45% 70%',
+  },
   // TODO(noa): confirm — names and descriptions of all five pillars
   pillars: [
     {
@@ -142,7 +159,21 @@ export const HOW = {
       text: 'בסלון, במרפסת או בחופשה. במחשב, בטאבלט או בנייד. מזרן, מקל, ואת.',
     },
   ],
-  photo: 'צילום מסך — ספריית השיעורים במחשב ובנייד',
+  /** Screens of the laptop and phone frames — lesson stills for now; replace with real screenshots later. */
+  screens: {
+    desk: {
+      label: 'צילום מסך — ספריית השיעורים במחשב',
+      src: '/img/stills/how-laptop.jpg',
+      alt: 'מתוך שיעור: נועה יושבת על שרפרף בסטודיו ומדגימה תרגיל ישיבה',
+      position: '50% 40%',
+    },
+    phone: {
+      label: 'צילום מסך — ספריית השיעורים בנייד',
+      src: '/img/stills/how-phone.jpg',
+      alt: 'מתוך סדנה: נועה בתנועה על הדשא עם מקל עץ על הכתפיים',
+      position: '50% 30%',
+    },
+  },
 }
 
 export const QUOTE = {
@@ -155,7 +186,12 @@ export const QUOTE = {
   name: 'נועה גורלניק',
   role: 'מורה לתנועה ונשימה',
   avatar: '/img/noa_about.jpg',
-  photo: 'תמונת אווירה — תנועה באור חלון',
+  photo: {
+    label: 'תמונת אווירה — תנועה באור חלון',
+    src: '/img/stills/quote-portrait.jpg',
+    alt: 'נועה יושבת על מזרן בסלון מואר, מחייכת אל המצלמה',
+    position: '50% 25%',
+  },
 }
 
 export const PRICING = {

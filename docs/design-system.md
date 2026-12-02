@@ -2,7 +2,7 @@
 
 Handbook for restyling the remaining pages (library/player, auth/pricing/profile, admin).
 Everything you need is in `src/components/site` + the tokens in `src/app/globals.css`.
-Live reference with every component: **`/styleguide`** (`src/app/styleguide/page.tsx`).
+Live reference with every component: **`/styleguide`** (`src/app/styleguide/page.tsx`) — development only (`npm run dev`); a production build answers 404 there.
 Worked example: the homepage (`src/app/page.tsx`, `src/app/home.css`, `src/content/home.ts`).
 
 The look in one line: warm cream paper with a fine grain, near-black ink, huge **thin sans** headings
@@ -130,11 +130,11 @@ Place it in a **full-width** parent so it bleeds to the screen edge while its he
 ```
 Grid instead of rail: `grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3` (4 at `xl` on `site` width) of `LessonCard`s.
 
-**Placeholder** — see §6. `label`, `ratio` (`"4/5"`), `src?`, `alt?`, `tone` (`linen`|`sand`|`wood`|`ink`), `seed` (0–5 composition), `parallax?`, `sizes`, `priority`, `objectPosition`, `bare?` (no caption).
+**Placeholder** — see §6 (imagery policy). `label`, `ratio` (`"4/5"`), `src?`, `alt?`, `tone` (`linen`|`sand`|`wood`|`ink`), `seed` (0–5 composition), `parallax?`, `sizes`, `priority`, `objectPosition`, `bare?` (no caption).
 
 **Icons** — `Mark` (logo), `Arrow` (long, for CTAs), `Chevron` (`back`), `PlayIcon`, `LockIcon`, `SearchIcon`, `CheckIcon`, `CloseIcon`. 16px, 1.25 stroke, `currentColor`, decorative (`aria-hidden`) — label the button, not the icon. Need another? Add it to `icons.tsx` in the same style; don't mix in filled heroicons.
 
-**SiteHeader / SiteFooter** — already in the root layout (hidden under `/lab`). Nav comes from `useAuth()`; footer contact links from `src/config/site.ts` (`null` = not rendered). Don't render them in pages.
+**SiteHeader / SiteFooter** — already in the root layout. Nav comes from `useAuth()`; the footer's account column too (`FooterAccountLinks`); footer contact links come from `src/config/site.ts` (`null` = not rendered). Don't render them in pages.
 
 ## 4. Motion rules
 
@@ -162,14 +162,40 @@ Grid instead of rail: `grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3` (4 a
 - Address the user in feminine singular, as the existing copy does (התחילי, בחרי, המשיכי).
 - Horizontal scrollers: use `Rail`. `scrollLeft` is negative in RTL — don't hand-roll.
 
-## 6. Placeholder policy
+## 6. Imagery and placeholder policy
 
-Most photography does not exist yet. **Never** use stock photos, random Vimeo frames as art, or empty grey boxes.
-- Every missing image is a `<Placeholder label="…" ratio="…" />` — the label says in Hebrew what will be shot ("תמונת נועה — דיוקן"); it prints on the frame with the ratio so the owner sees what is missing. The frame itself is drawn as a small still life of the brand (a wall, two panes of window light, the breath disc, the stick and its shadow); `seed` changes the composition and the angle of the light.
+Proper photography does not exist yet for most slots. **Never** use stock photos or empty grey boxes.
+
+**Allowed real imagery**
+- Noa's own photographs (the hero photo, the quote avatar).
+- **Curated stills from her own lessons**: a frame chosen by hand from the thumbnail of one of her Vimeo
+  lessons, cropped and exported for a specific slot. They live in `public/img/stills/` (homepage slots) and
+  `public/img/stills/folders/` (folder covers); `public/img/stills/README.md` lists every file, its slot and
+  its source video, and how to swap one. Rules for a curated still:
+  - chosen for the slot, not automatic — check the crop at 375 and 1440 and set `position` (CSS
+    `object-position`) so the face and body stay in frame;
+  - Noa only on public pages: no frame that shows a student's face (group-class frames only when nobody is
+    identifiable);
+  - JPEG/WebP, about the slot's ratio, under ~250 KB, with a real Hebrew `alt`;
+  - wired through `src/content/home.ts` (`src`, `alt`, `position`) or `src/lib/folder-covers.ts`
+    (`CURATED_FOLDER_COVERS`) — an image uploaded in /admin/folders always wins over a curated cover.
+- Real lesson thumbnails / folder images inside the library go through `LessonCard thumbnail` /
+  `Placeholder src` (Vimeo and Supabase hosts are optimised by `next/image`; any other host falls back to `<img>`).
+
+**Still not allowed:** a *random* Vimeo frame dropped in as art (uncurated, uncropped, whatever came first),
+stock photography, AI-generated people.
+
+**When there is no image yet**
+- The slot is a `<Placeholder label="…" ratio="…" />` — the label says in Hebrew what will be shot
+  ("תמונת נועה — דיוקן"); it prints on the frame with the ratio so the owner sees what is missing. The frame
+  itself is drawn as a small still life of the brand (a wall, two panes of window light, the breath disc, the
+  stick and its shadow); `seed` changes the composition and the angle of the light.
 - When the real file arrives, add `src` + `alt` to the same element. The box does not move.
-- Real lesson thumbnails / folder images go through `LessonCard thumbnail` / `Placeholder src` (Vimeo and Supabase hosts are optimised by `next/image`; any other host falls back to `<img>`).
 - Vary `tone` and `seed` between neighbours so a grid doesn't look stamped.
-- No invented data on real pages: no fake counts, categories, testimonials or contact details. Copy that needs the owner's approval is marked `// TODO(noa): confirm` (see `src/content/home.ts`); contact details live in `src/config/site.ts`.
+
+No invented data on real pages: no fake counts, categories, testimonials or contact details. Copy that needs
+the owner's approval is marked `// TODO(noa): confirm` (see `src/content/home.ts`); contact details live in
+`src/config/site.ts`.
 
 ## 7. Page recipe
 

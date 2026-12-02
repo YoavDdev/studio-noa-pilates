@@ -1,206 +1,82 @@
-# סטודיו נועה פילאטיס 🧘‍♀️
+# נועה גורלניק — תנועה ונשימה
 
-אתר מנויים ושיעורי פילאטיס מקצועיים עם נועה גורליק
+Noa Guralnik's online movement-lesson library: a Hebrew (RTL) subscription site. Visitors register,
+get a 30-day trial without payment details, and then continue with a monthly or yearly subscription.
+Lessons are hosted on Vimeo; the folder structure of the Vimeo account is the structure of the library.
 
-## תכונות עיקריות
+## Stack
 
-### 🔐 מערכת Authentication מלאה
-- ✅ **התחברות עם Email/Password** - אימות מאובטח
-- ✅ **התחברות עם Google OAuth** - כניסה מהירה וקלה
-- ✅ **הרשמה** - יצירת חשבון חדש עם אימות email
-- ✅ **שכחתי סיסמה** - שחזור סיסמה דרך email
-- ✅ **איפוס סיסמה** - שינוי סיסמה מאובטח
-- ✅ **Logout** - יציאה מהמערכת
+- **Next.js 16** (App Router, Turbopack) · **React 19** · **TypeScript** · **Tailwind CSS 4**
+- **Supabase** — Auth (e-mail + password, Google) and Postgres with row-level security
+- **Vimeo** — lessons, folders and thumbnails (read-only API) and the embedded player
+- **PayPal Subscriptions** — monthly / yearly plans, webhook, daily reconciliation
+- **Resend** — transactional e-mail and the newsletter
+- **Vitest** — unit tests for the access, billing and e-mail rules (everything external is mocked)
+- Hosted on **Vercel** (one daily cron job, see `vercel.json`)
 
-### 🎥 ספריית וידאו
-- ✅ **30 סרטוני פילאטיס** - מסונכרנים מ-Vimeo
-- ✅ **חיפוש וסינון** - לפי קטגוריה וטקסט חופשי
-- ✅ **נגן Vimeo מתקדם** - fullscreen, איכות, מהירות
-- ✅ **הגנת תוכן** - סרטונים פרטיים רק למנויים
+## Run it locally
 
-### 💳 מערכת מנויים
-- ✅ **חבילות שיעורים** - מנוי חודשי ₪99
-- ✅ **תשלומים** - אינטגרציה עם PayPal
-- ✅ **ניהול מנויים** - Admin dashboard
-
-### 🎨 עיצוב
-- ✅ **ממשק בעברית** - תמיכה מלאה ב-RTL
-- ✅ **עיצוב רספונסיבי** - מותאם לכל המכשירים
-- ✅ **עיצוב מינימליסטי** - נקי ומקצועי
-
----
-
-## טכנולוגיות
-
-- **Frontend**: Next.js 15, React 19, TypeScript
-- **Styling**: Tailwind CSS 4
-- **Database & Auth**: Supabase
-- **Payments**: PayPal
-- **Icons**: Heroicons
-- **Notifications**: React Hot Toast
-- **Video Player**: React Player
-- **Form Handling**: React Hook Form + Zod
-- **Date Utilities**: date-fns
-- **Charts**: Recharts (for analytics)
-- **Utilities**: clsx, tailwind-merge
-
----
-
-## הגדרה מקומית
-
-### 1. שכפול הפרויקט
 ```bash
-git clone <repository-url>
-cd studio-noa-pilates
+npm install
+cp env.example .env.local   # then fill in the values
+npm run dev                 # http://localhost:3000
 ```
 
-### 2. התקנת תלויות
-```bash
-npm install --legacy-peer-deps
-```
+| Command | What it does |
+|---|---|
+| `npm run dev` | development server |
+| `npm run build` / `npm start` | production build / serve it |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | type check |
+| `npm test` | unit tests (no network, no database) |
 
-### 3. הגדרת משתני סביבה
-צור קובץ `.env.local` בתיקיית הפרויקט:
+## Environment variables
 
-```env
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+Names only — `env.example` explains each one. Real values live in `.env.local` (never committed) and in
+Vercel → Settings → Environment Variables. `NEXT_PUBLIC_*` values reach the browser; the rest are server-only.
 
-# PayPal
-NEXT_PUBLIC_PAYPAL_CLIENT_ID=your_paypal_client_id
-```
+| Area | Variables |
+|---|---|
+| Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| PayPal | `PAYPAL_MODE`, `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `NEXT_PUBLIC_PAYPAL_PLAN_ID_MONTHLY`, `NEXT_PUBLIC_PAYPAL_PLAN_ID_YEARLY`, `PAYPAL_WEBHOOK_ID` |
+| Daily job | `CRON_SECRET` |
+| Vimeo | `VIMEO_ACCESS_TOKEN`, `NEXT_PUBLIC_VIMEO_APP_ID` |
+| E-mail | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `NOA_EMAIL`, `ADMIN_EMAIL`, `UNSUBSCRIBE_SECRET` |
+| Site | `NEXT_PUBLIC_SITE_URL` (public origin: links in e-mails, sharing tags, `robots.txt`, `sitemap.xml`) |
 
-### 4. הגדרת Supabase
+While the PayPal values are missing, `/packages` shows "התשלום יופעל בקרוב" and nobody is charged.
+`/admin/billing` checks every value and says what is still missing.
 
-#### יצירת טבלאות
-הרץ את השאילתות הבאות ב-Supabase SQL Editor:
+## Where things are
 
-```sql
--- טבלת פרופילי משתמשים
-CREATE TABLE profiles (
-  id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
-  email TEXT NOT NULL,
-  full_name TEXT,
-  avatar_url TEXT,
-  subscription_type TEXT CHECK (subscription_type IN ('free', 'premium', 'package')),
-  subscription_expires_at TIMESTAMP WITH TIME ZONE,
-  lessons_remaining INTEGER,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
+| Path | What |
+|---|---|
+| `src/app` | routes: home, `/packages`, auth pages, legal pages, the library (`/videos`), `/profile`, `/admin`, API routes |
+| `src/components/site` | the design system (layout, buttons, fields, cards, header, footer) |
+| `src/components/{home,library,account,admin,legal}` | page-level components |
+| `src/config/site.ts` | site name, prices, contact and business details, legal version |
+| `src/content/home.ts` | all homepage copy |
+| `src/lib/access.ts` | the one place that decides who may watch lessons |
+| `src/lib/{folders,vimeo}.ts` | the library: Vimeo folders + `folder_settings` |
+| `src/lib/paypal.ts`, `src/lib/billing/` | subscriptions, webhook, daily job, go-live checks |
+| `src/lib/email.ts`, `src/lib/emails/` | every e-mail the site sends |
+| `src/proxy.ts` | session refresh and the sign-in / admin guards |
+| `supabase/migrations/` | the database, as dated, idempotent SQL files (run in the Supabase SQL editor, in order) |
+| `tests/` | unit tests |
 
--- טבלת סרטונים
-CREATE TABLE videos (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT,
-  video_url TEXT NOT NULL,
-  thumbnail_url TEXT,
-  duration INTEGER,
-  focus_area TEXT NOT NULL,
-  style TEXT NOT NULL,
-  difficulty_level TEXT CHECK (difficulty_level IN ('beginner', 'intermediate', 'advanced')),
-  is_premium BOOLEAN DEFAULT false,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
+## Documentation
 
--- טבלת מועדפים
-CREATE TABLE user_favorites (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES auth.users ON DELETE CASCADE,
-  video_id UUID REFERENCES videos ON DELETE CASCADE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  UNIQUE(user_id, video_id)
-);
+- `docs/design-system.md` — tokens, components, motion, RTL and imagery rules. Read before touching UI.
+  A live reference of every component is at `/styleguide` (development only).
+- `docs/paypal-go-live.md` — step by step from "no PayPal account" to taking subscriptions, with a test script.
+- `public/img/stills/README.md` — the curated stills used on the homepage and as folder covers.
+- `email-templates/README.md` — the Supabase Auth e-mail templates (confirmation, password reset).
+- `GOOGLE_OAUTH_SETUP.md` — Google sign-in setup in Supabase.
+- `env.example` — every environment variable, with comments.
 
--- טבלת התקדמות
-CREATE TABLE user_progress (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES auth.users ON DELETE CASCADE,
-  video_id UUID REFERENCES videos ON DELETE CASCADE,
-  completed BOOLEAN DEFAULT false,
-  watch_time INTEGER DEFAULT 0,
-  completed_at TIMESTAMP WITH TIME ZONE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  UNIQUE(user_id, video_id)
-);
+## Before going live
 
--- הפעלת RLS (Row Level Security)
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE user_favorites ENABLE ROW LEVEL SECURITY;
-ALTER TABLE user_progress ENABLE ROW LEVEL SECURITY;
-
--- מדיניות אבטחה
-CREATE POLICY "Users can view own profile" ON profiles FOR SELECT USING (auth.uid() = id);
-CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
-CREATE POLICY "Users can view own favorites" ON user_favorites FOR ALL USING (auth.uid() = user_id);
-CREATE POLICY "Users can view own progress" ON user_progress FOR ALL USING (auth.uid() = user_id);
-CREATE POLICY "Anyone can view videos" ON videos FOR SELECT TO authenticated, anon USING (true);
-```
-
-### 5. הגדרת Google OAuth (אופציונלי)
-להפעלת התחברות עם Google, עקוב אחרי ההוראות ב:
-📄 **[GOOGLE_OAUTH_SETUP.md](./GOOGLE_OAUTH_SETUP.md)**
-
-### 6. הגדרת PayPal
-1. צור חשבון PayPal Developer
-2. צור אפליקציה חדשה
-3. העתק את ה-Client ID ל-.env.local
-
-### 7. הרצת השרת
-```bash
-npm run dev
-```
-
-האתר יהיה זמין ב: [http://localhost:3000](http://localhost:3000)
-
-## מבנה הפרויקט
-
-```
-src/
-├── app/                    # דפי האפליקציה (App Router)
-│   ├── login/             # דף התחברות
-│   ├── register/          # דף הרשמה
-│   ├── videos/            # ספריית הסרטונים
-│   ├── packages/          # חבילות ומנויים
-│   └── layout.tsx         # Layout ראשי
-├── components/            # רכיבי UI
-│   └── Navbar.tsx         # תפריט ניווט
-├── contexts/              # React Contexts
-│   └── AuthContext.tsx    # הקשר אימות
-└── lib/                   # עזרים ותצורות
-    ├── supabase.ts        # לקוח Supabase
-    ├── translations.ts    # תרגומים לעברית
-    └── utils.ts           # פונקציות עזר
-```
-
-## פיצ'רים נוספים לפיתוח עתידי
-
-- [ ] העלאת סרטונים לאדמין
-- [ ] שידורים חיים
-- [ ] קהילת משתמשים (פורום/צ'אט)
-- [ ] אפליקציה ניידת
-- [ ] אנליטיקס ודוחות
-- [ ] מערכת התראות
-- [ ] אינטגרציה עם מערכות תשלום ישראליות (Bit, Tranzila)
-
-## פריסה (Deployment)
-
-האתר מוכן לפריסה ב-Vercel, Netlify או כל פלטפורמה אחרת התומכת ב-Next.js.
-
-### Vercel
-1. חבר את הריפוזיטורי ל-Vercel
-2. הגדר את משתני הסביבה
-3. פרוס!
-
-## תמיכה
-
-לשאלות ותמיכה, צור קשר עם המפתח או פתח issue בריפוזיטורי.
-
-
----
-
-**נבנה עם ❤️ עבור סטודיו נועה פילאטיס**
+- Fill in the business details in `src/config/site.ts` (`LEGAL`, `CONTACT`) — the legal pages and the
+  purchase e-mail print them.
+- Run the two dated migrations on the production database and finish `docs/paypal-go-live.md`.
+- Set `NEXT_PUBLIC_SITE_URL` to the live `https://` origin.

@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { CONTACT, SITE } from '@/config/site'
+import { FooterAccountLinks } from './FooterAccountLinks'
 import { Mark } from './icons'
 
-const COLUMNS = [
+const COLUMNS: { title: string; links: { href: string; label: string }[] | null }[] = [
   {
     title: 'הסטודיו',
     links: [
@@ -11,18 +12,16 @@ const COLUMNS = [
       { href: '/packages', label: 'מנויים' },
     ],
   },
-  {
-    title: 'חשבון',
-    links: [
-      { href: '/login', label: 'כניסה' },
-      { href: '/register', label: 'הרשמה' },
-    ],
-  },
+  // The account column depends on the session — see FooterAccountLinks.
+  { title: 'חשבון', links: null },
   {
     title: 'מידע',
     links: [
-      { href: '/terms', label: 'תנאי שימוש' },
+      { href: '/terms', label: 'תקנון' },
       { href: '/privacy', label: 'פרטיות' },
+      { href: '/health', label: 'הצהרת בריאות' },
+      { href: '/accessibility', label: 'נגישות' },
+      { href: '/cancel', label: 'ביטול מנוי' },
     ],
   },
 ]
@@ -49,11 +48,15 @@ export function SiteFooter() {
           {COLUMNS.map((col) => (
             <ul key={col.title}>
               <li className="type-label">{col.title}</li>
-              {col.links.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href}>{l.label}</Link>
-                </li>
-              ))}
+              {col.links ? (
+                col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href}>{l.label}</Link>
+                  </li>
+                ))
+              ) : (
+                <FooterAccountLinks />
+              )}
             </ul>
           ))}
           {contact.length > 0 && (

@@ -223,7 +223,7 @@ function FolderCard({
             {folder.name}
           </h2>
           <p className="mt-1 text-sm text-muted">
-            {folder.lessons} שיעורים
+            {folder.lessons === 1 ? 'שיעור אחד' : `${folder.lessons} שיעורים`}
             {folder.subfolders.length > 0 && ` · ${folder.subfolders.length} קטגוריות`}
           </p>
         </div>
