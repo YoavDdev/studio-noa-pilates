@@ -150,7 +150,7 @@ export function HomeLibrary({ folders }: { folders: HomeFolder[] | null }) {
                   {list.map((f, i) => (
                     <div key={f.href} className="home-lib-frame" data-active={i === active || undefined}>
                       {frame(f, i)}
-                      <FolderPreview clip={f.preview} active={i === active} />
+                      <FolderPreview clip={f.preview} active={i === active} warm={i === active + 1} />
                     </div>
                   ))}
                 </div>
