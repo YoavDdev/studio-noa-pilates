@@ -17,7 +17,7 @@ import {
   SectionHead,
   SmoothScroll,
 } from '@/components/site'
-import { LogoRing } from '@/components/site/icons'
+import { LogoWindow } from '@/components/home/LogoWindow'
 import { BRAND } from '@/config/site'
 import {
   ABOUT,
@@ -98,24 +98,7 @@ export default async function HomePage() {
         </h1>
 
         <div className="home-hero-photo">
-          {/* the wipe (clip-path) lives on this wrapper, the scroll drift on the parent */}
-          <LogoRing words={BRAND.ringWords} className="home-hero-ring" />
-          <div className="home-hero-photo-in">
-            <Placeholder
-              label={HERO.photo.label}
-              ratio="2/3"
-              src={HERO.photo.src}
-              alt={HERO.photo.alt}
-              parallax
-              priority
-              sizes="(max-width: 1023px) 70vw, 32vw"
-              objectPosition="50% 40%"
-            />
-          </div>
-          <p className="home-hero-photo-cap type-label" aria-hidden="true">
-            <span dir="ltr">{HERO.photo.captionStart}</span>
-            <span>{HERO.photo.captionEnd}</span>
-          </p>
+          <LogoWindow src={HERO.photo.src} alt={HERO.photo.alt} words={BRAND.ringWords} />
         </div>
 
         <span className="ng-stick home-hero-stick" aria-hidden="true" />
