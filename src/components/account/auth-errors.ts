@@ -36,7 +36,8 @@ export function authErrorMessage(error: unknown, flow: AuthFlow): string {
     return 'הסיסמה החדשה צריכה להיות שונה מהסיסמה הקודמת.'
   }
   if (m.includes('weak_password') || m.includes('password should be')) {
-    return 'הסיסמה חלשה מדי — בחרי סיסמה של 6 תווים לפחות.'
+    // Also what Supabase answers when the password appears in known leaks (leaked-password protection is on).
+    return 'הסיסמה הזו חלשה מדי או מוכרת מדליפות סיסמאות. בחרי סיסמה אחרת, ייחודית, של 6 תווים לפחות.'
   }
   if (m.includes('validate email') || m.includes('email_address_invalid') || m.includes('invalid email') || m.includes('invalid format')) {
     return 'כתובת האימייל אינה תקינה.'

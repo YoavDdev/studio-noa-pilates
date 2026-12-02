@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BRAND, CONTACT, LEGAL, SITE } from '@/config/site'
+import { BRAND, CONTACT, LEGAL, SEO, SITE } from '@/config/site'
 import { FooterAccountLinks } from './FooterAccountLinks'
 import { Brand } from './icons'
 
@@ -102,7 +102,11 @@ export function SiteFooter() {
       </div>
       <div className="ng-wrap ng-footer-base">
         <p>
-          © <span dir="ltr">{new Date().getFullYear()}</span> {SITE.name}. כל הזכויות שמורות.
+          © <span dir="ltr">{new Date().getFullYear()}</span> {SITE.name}{' '}
+          <span dir="ltr" lang="en">
+            ({SEO.nameEn})
+          </span>
+          . כל הזכויות שמורות.
         </p>
         <p dir="ltr" lang="en">
           {SITE.strap}

@@ -18,6 +18,7 @@ import {
   SmoothScroll,
 } from '@/components/site'
 import { LogoWindow } from '@/components/home/LogoWindow'
+import { StructuredData } from '@/components/site/StructuredData'
 import { BRAND } from '@/config/site'
 import {
   ABOUT,
@@ -76,6 +77,7 @@ export default async function HomePage() {
 
   return (
     <main id="main" data-header-overlay>
+      <StructuredData about={`${ABOUT.lead} ${ABOUT.body}`} image={HERO.photo.src} />
       <SmoothScroll />
 
       {/* ═════════ HERO ═════════ */}

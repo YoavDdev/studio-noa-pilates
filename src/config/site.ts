@@ -35,7 +35,38 @@ export const BRAND: { logo: string | null; logoOnDark: string | null; ringWords:
  * Public origin of the site, no trailing slash. Used for canonical / Open Graph URLs,
  * robots.txt, the sitemap and the links inside e-mails. Set NEXT_PUBLIC_SITE_URL in production.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://noaguralnik.co.il').replace(/\/+$/, '')
+const rawSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.noaguralnik.co.il').replace(/\/+$/, '')
+/**
+ * The site answers on www (the bare domain redirects there), so every canonical link, the sitemap
+ * and the sharing tags must say www too — otherwise search engines are sent through a redirect.
+ */
+export const SITE_URL = rawSiteUrl.replace(/^https?:\/\/noaguralnik\.co\.il$/i, 'https://www.noaguralnik.co.il')
+
+/**
+ * Search: how people look for her. `nameEn` and `alsoKnownAs` go into the structured data
+ * (schema.org Person.alternateName) and the page title — spelling variants included, so a search
+ * for a near-miss of the name still resolves to this site. They are never shown as page text.
+ */
+export const SEO = {
+  nameEn: 'Noa Guralnik',
+  title: 'נועה גורלניק | פילאטיס ופלייסטיק אונליין · Noa Guralnik',
+  alsoKnownAs: [
+    'Noa Guralnik',
+    'נועה גורלניק פילאטיס',
+    'נועה גורלניק פלייסטיק',
+    'סטודיו נועה פילאטיס',
+    'Studio Noa Pilates',
+    'Noa Pilates Studio',
+    'נעה גורלניק',
+    'נועה גורליניק',
+    'נועה גורלניק תנועה ונשימה',
+    'Noa Guralnick',
+    'Noa Gurelnik',
+    'Noa Goralnik',
+  ],
+  /** What she teaches — the same list the site shows. */
+  topics: ['פילאטיס', 'קונטרולוגיה', 'פלייסטיק', 'תנועה', 'נשימה', 'כוח', 'גמישות', 'Pilates', 'Flystick'],
+} as const
 
 /**
  * Subscription prices in ₪, VAT included. Display only — billing lives in /packages, and the

@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
 import { PageShell } from '@/components/site'
 import { Plans, type CheckoutConfig } from '@/components/account/Plans'
+import { PRICES } from '@/config/site'
 import { PRICING } from '@/content/home'
+import { TRIAL_DAYS } from '@/lib/access'
 import { getCurrentUserProfile, resolveAccess } from '@/lib/auth-helpers'
 import { isPayPalCheckoutConfigured } from '@/lib/paypal'
 import '@/components/account/account.css'
 
 export const metadata: Metadata = {
-  title: 'מנויים',
-  description: 'מנוי חודשי או שנתי לספריית השיעורים של נועה גורלניק. ביטול בכל עת.',
+  title: 'מנויים ומחירים — פילאטיס ופלייסטיק אונליין',
+  description: `מנוי לספריית השיעורים של נועה גורלניק: ₪${PRICES.monthly} לחודש או ₪${PRICES.yearly} לשנה, אחרי ${TRIAL_DAYS} ימי ניסיון חינם. פילאטיס, פלייסטיק, כוח, גמישות ונשימה — בכל זמן ומכל מקום.`,
 }
 
 export const dynamic = 'force-dynamic'

@@ -5,7 +5,8 @@ import './error-suppression'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { Toaster } from 'react-hot-toast'
 import { MotionFlag, SiteFooter, SiteHeader } from '@/components/site'
-import { SITE, SITE_URL } from '@/config/site'
+import { SEO, SITE, SITE_URL } from '@/config/site'
+import { TRIAL_DAYS } from '@/lib/access'
 
 // One family for display and text: Assistant (thin weights for headings).
 // → var(--font-display) / var(--font-sans)
@@ -16,29 +17,40 @@ const assistant = Assistant({
 })
 
 // Sharing image and icons are file-based: opengraph-image.jpg, icon.svg, apple-icon.png, favicon.ico (this folder).
+const description = `נועה גורלניק (${SEO.nameEn}) — מורה לתנועה ונשימה. ספריית שיעורי וידאו אונליין: פילאטיס, פלייסטיק, כוח, גמישות ונשימה. ${TRIAL_DAYS} ימי ניסיון חינם, מנוי חודשי או שנתי.`
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE.name,
   title: {
-    default: SITE.title,
+    default: SEO.title,
     template: `%s | ${SITE.name}`,
   },
-  description: SITE.description,
-  keywords: ['נועה גורלניק', 'פילאטיס', 'פלייסטיק', 'תנועה', 'נשימה', 'שיעורי וידאו', 'שיעורים אונליין'],
-  authors: [{ name: SITE.name }],
+  description,
+  keywords: [SITE.name, SEO.nameEn, ...SEO.topics, 'שיעורי וידאו', 'שיעורים אונליין', 'פילאטיס אונליין', 'פילאטיס בבית'],
+  authors: [{ name: SITE.name, url: SITE_URL }],
+  creator: SITE.name,
+  // Every page points at its own address on the canonical host (resolved against metadataBase).
+  alternates: { canonical: './' },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   openGraph: {
-    title: SITE.title,
-    description: SITE.description,
+    title: SEO.title,
+    description,
     siteName: SITE.name,
+    url: SITE_URL,
     type: 'website',
     locale: 'he_IL',
   },
   twitter: {
     card: 'summary_large_image',
-    title: SITE.title,
-    description: SITE.description,
+    title: SEO.title,
+    description,
   },
   formatDetection: { telephone: false },
+  // Search Console ownership tag — set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION to the token Google gives.
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {}),
 }
 
 export const viewport: Viewport = {
