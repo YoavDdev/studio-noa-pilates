@@ -102,6 +102,8 @@ export function LessonPlayer({
   /** A start requested before the player was ready: the second to start from. */
   const pendingStart = useRef<number | null>(null)
   const startTimer = useRef<number | null>(null)
+  /** Where playback should be once it actually starts (a seek sent before the first play can be dropped). */
+  const seekOnPlay = useRef<number | null>(null)
 
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -175,11 +177,19 @@ export function LessonPlayer({
     pendingStart.current = null
     setCountdown(null)
     setPhase((prev) => (prev === 'live' ? prev : 'starting'))
-    // Always place the playhead: the player itself starts at 0, whatever was saved.
+    // Lessons start with sound. Vimeo remembers "muted" across its players, and the silent previews
+    // elsewhere on the site leave it that way.
+    player.setMuted(false).catch(() => {})
     player
-      .setCurrentTime(from)
+      .getVolume()
+      .then((volume) => (volume === 0 ? player.setVolume(1) : undefined))
       .catch(() => {})
-      .then(() => player.play())
+    // Place the playhead, but never wait for it: before the first play Vimeo may not answer a seek
+    // at all, and a start that waits for it never starts. The 'play' handler re-applies it.
+    seekOnPlay.current = from > 0 ? from : null
+    if (from > 0) player.setCurrentTime(from).catch(() => {})
+    player
+      .play()
       .catch(() => {
         // The browser refused to start playback from here (autoplay policy).
         // Quiet start (arriving from "next lesson"): stay on the poster.
@@ -248,6 +258,14 @@ export function LessonPlayer({
           if (!cancelled && !playerRef.current) setFailed(true)
         })
         player.on('play', () => {
+          const target = seekOnPlay.current
+          seekOnPlay.current = null
+          if (target !== null) {
+            player
+              ?.getCurrentTime()
+              .then((now) => (Math.abs(now - target) > 2 ? player?.setCurrentTime(target) : undefined))
+              .catch(() => {})
+          }
           watched.current = true
           playingRef.current = true
           setPlaying(true)
