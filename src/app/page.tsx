@@ -19,7 +19,7 @@ import {
 } from '@/components/site'
 import { LogoWindow } from '@/components/home/LogoWindow'
 import { StructuredData } from '@/components/site/StructuredData'
-import { BRAND } from '@/config/site'
+import { BRAND, STUDIO } from '@/config/site'
 import {
   ABOUT,
   CONTACT_SECTION,
@@ -31,6 +31,7 @@ import {
   METHOD,
   PRICING,
   QUOTE,
+  STUDIO_SECTION,
 } from '@/content/home'
 import { resolveFolderCover } from '@/lib/folder-covers'
 import { FOLDERS_REVALIDATE_SECONDS, getLibrary, getTopLevelFoldersSafe } from '@/lib/folders'
@@ -421,6 +422,25 @@ export default async function HomePage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ═════════ STUDIO — pointer to the booking page of the physical studio ═════════ */}
+      <section id="studio" className="ng-section home-studio" data-size="compact" data-rule aria-labelledby="home-studio-title">
+        <div className="ng-wrap home-studio-grid">
+          <div className="home-studio-text">
+            <SectionHead label={STUDIO_SECTION.label} title={STUDIO_SECTION.title} id="home-studio-title" />
+            <Reveal as="p" className="type-lead">
+              {STUDIO_SECTION.body}
+            </Reveal>
+          </div>
+          <Reveal className="home-studio-side" delay={1}>
+            <p className="home-studio-address">{STUDIO.address}</p>
+            <ButtonLink href={STUDIO.bookingUrl} arrow>
+              {STUDIO_SECTION.cta}
+            </ButtonLink>
+            <p className="home-studio-note">{STUDIO_SECTION.note}</p>
+          </Reveal>
         </div>
       </section>
 

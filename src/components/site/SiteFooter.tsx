@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BRAND, CONTACT, LEGAL, SEO, SITE } from '@/config/site'
+import { BRAND, CONTACT, LEGAL, SEO, SITE, STUDIO } from '@/config/site'
 import { FooterAccountLinks } from './FooterAccountLinks'
 import { Brand } from './icons'
 
@@ -32,6 +32,7 @@ export function SiteFooter() {
     CONTACT.email && { href: `mailto:${CONTACT.email}`, label: CONTACT.email, ltr: true },
     CONTACT.whatsapp && { href: `https://wa.me/${CONTACT.whatsapp}`, label: 'וואטסאפ', ltr: false },
     CONTACT.instagram && { href: CONTACT.instagram, label: 'אינסטגרם', ltr: false },
+    { href: STUDIO.bookingUrl, label: 'שיעורים בסטודיו', ltr: false },
   ].filter((c): c is { href: string; label: string; ltr: boolean } => !!c)
 
   const cancelEmail = LEGAL.email ?? CONTACT.email

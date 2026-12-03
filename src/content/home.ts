@@ -259,6 +259,15 @@ export const FAQ = {
   ],
 }
 
+/** The physical studio: a pointer to the booking page only (see STUDIO in config/site.ts). */
+export const STUDIO_SECTION = {
+  label: 'גם פנים אל פנים',
+  title: 'שיעורים בסטודיו, בראשון לציון',
+  body: 'חוץ מהשיעורים המוקלטים כאן באתר, אני מלמדת גם בסטודיו שלי. את לוח השיעורים וההרשמה תמצאי בעמוד הסטודיו.',
+  cta: 'ללוח השיעורים ולהרשמה',
+  note: 'ההרשמה והתשלום לשיעורים בסטודיו נעשים בעמוד הסטודיו, בנפרד מהמנוי לאתר.',
+}
+
 export const CONTACT_SECTION = {
   num: '07',
   label: 'צרי קשר',

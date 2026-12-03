@@ -69,6 +69,15 @@ export const SEO = {
 } as const
 
 /**
+ * Noa's physical studio. Classes there are booked and paid for on her Lee page, separately from
+ * the online subscription — this site only points to it (homepage section + footer link).
+ */
+export const STUDIO = {
+  bookingUrl: 'https://lee.co.il/b/7f6EJ',
+  address: 'משה לוי 16, ראשון לציון',
+} as const
+
+/**
  * Subscription prices in ₪, VAT included. Display only — billing lives in /packages, and the
  * PayPal plans must be created with exactly these amounts (the go-live checklist compares them).
  * Launch price for a young library (decided 2026-12-02): yearly = 10 months.
