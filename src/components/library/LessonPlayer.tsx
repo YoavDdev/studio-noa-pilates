@@ -20,6 +20,25 @@ const SEEK_STEP = 10
 const START_FALLBACK_MS = 2500
 /** How long a requested start waits for a player that has not become ready. */
 const READY_FALLBACK_MS = 6000
+/** The picture quality the viewer last chose by hand (Vimeo's own memory is off: the player runs with dnt). */
+const QUALITY_KEY = 'ng-player-quality'
+const readQuality = (): string | null => {
+  try {
+    const value = window.localStorage.getItem(QUALITY_KEY)
+    return value && /^[0-9a-zA-Z]{2,8}$/.test(value) ? value : null
+  } catch {
+    return null
+  }
+}
+const storeQuality = (quality: string) => {
+  try {
+    if (!quality || quality === 'auto') window.localStorage.removeItem(QUALITY_KEY)
+    else window.localStorage.setItem(QUALITY_KEY, quality)
+  } catch {
+    // private window / blocked storage: the choice simply lasts for this lesson only
+  }
+}
+
 /** Vimeo player accent — the brand gold (graphics only). */
 const PLAYER_COLOR = 'c9a871'
 
@@ -224,6 +243,12 @@ export function LessonPlayer({
         // Behind the poster the frame must not take focus or clicks.
         iframe.setAttribute('tabindex', '-1')
       }
+      // A quality she picked on an earlier lesson stays her choice. A lesson that has no such
+      // rendition (or an account without the feature) refuses it, and the player stays on automatic.
+      const quality = readQuality()
+      if (quality) player.setQuality(quality as Parameters<VimeoPlayer['setQuality']>[0]).catch(() => {})
+      // Only choices made from here on are remembered (not the one just restored).
+      player.on('qualitychange', (data: { quality?: string }) => storeQuality(data?.quality ?? ''))
       if (pendingStart.current !== null) begin(pendingStart.current)
       else if (autoStart) begin(0, { quiet: true })
     }
