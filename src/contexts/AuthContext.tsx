@@ -126,7 +126,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       rememberNext(next)
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          // Always show Google's account chooser. Without it, a browser where someone else is signed in
+          // to Google (a shared or borrowed device) goes straight into THEIR account.
+          queryParams: { prompt: 'select_account' },
+        },
       })
       if (error) throw error
     },
