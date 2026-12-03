@@ -19,6 +19,15 @@ import '@/components/legal/legal.css'
 
 const MIN_PASSWORD = 6
 
+/**
+ * Gmail ignores dots (and "+tags"), so `dana.levi@gmail.com` typed here and the address Google
+ * reports on "sign in with Google" can differ in spelling while being one inbox — and the site
+ * would hold two separate accounts for one person. A Gmail address therefore registers through
+ * Google only: one account, spelled the way Google spells it.
+ */
+const isGmailAddress = (value: string) => /@(gmail|googlemail)\.com$/i.test(value.trim())
+const GMAIL_NOTE = 'לכתובת Gmail נרשמים דרך Google — בלי סיסמה ובלי מייל אישור. כך נשאר לך חשבון אחד.'
+
 export function RegisterForm({ next }: { next: string | null }) {
   const { signInWithGoogle } = useAuth()
   const router = useRouter()
@@ -33,11 +42,16 @@ export function RegisterForm({ next }: { next: string | null }) {
   const [marketing, setMarketing] = useState(false)
   const [consentError, setConsentError] = useState<string | null>(null)
   const consentRef = useRef<HTMLInputElement>(null)
+  const gmail = isGmailAddress(email)
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
     setError(null)
+    if (isGmailAddress(email)) {
+      setError(GMAIL_NOTE)
+      return
+    }
     if (password.length < MIN_PASSWORD) {
       setPasswordError(`הסיסמה צריכה להכיל לפחות ${MIN_PASSWORD} תווים.`)
       return
@@ -150,6 +164,16 @@ export function RegisterForm({ next }: { next: string | null }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
+        {gmail && (
+          <Notice tone="info" title="נרשמת עם Gmail?">
+            {GMAIL_NOTE}
+            <span className="mt-3 block">
+              <GoogleButton label="המשך עם Google" loading={busy === 'google'} disabled={busy !== null} onClick={onGoogle} />
+            </span>
+          </Notice>
+        )}
+        {!gmail && (
+          <>
         <PasswordField
           label="סיסמה"
           name="password"
@@ -210,14 +234,18 @@ export function RegisterForm({ next }: { next: string | null }) {
         <Button type="submit" block arrow disabled={busy !== null} aria-busy={busy === 'password' || undefined}>
           {busy === 'password' ? 'פותחת לך חשבון…' : 'הרשמה'}
         </Button>
+          </>
+        )}
       </form>
 
-      <p className="acct-or" aria-hidden="true">
-        או
-      </p>
+      {!gmail && (
+        <p className="acct-or" aria-hidden="true">
+          או
+        </p>
+      )}
 
       <GoogleConsentNote mode="register" />
-      <GoogleButton label="הרשמה עם Google" loading={busy === 'google'} disabled={busy !== null} onClick={onGoogle} />
+      {!gmail && <GoogleButton label="הרשמה עם Google" loading={busy === 'google'} disabled={busy !== null} onClick={onGoogle} />}
 
       <p className="acct-foot acct-small">
         כבר יש לך חשבון?{' '}
