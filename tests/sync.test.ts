@@ -79,7 +79,7 @@ describe('syncProfileWithSubscription — one case per PayPal status', () => {
 
   it('ACTIVE yearly: the plan comes from PayPal\'s plan id', async () => {
     db.seed('profiles', [profile()])
-    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY, billing_info: { next_billing_time: inDays(365), last_payment: paid('690.00') } }))
+    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY, billing_info: { next_billing_time: inDays(365), last_payment: paid('990.00') } }))
     expect(result).toMatchObject({ ok: true, plan: 'yearly' })
     expect(row().plan).toBe('yearly')
   })
@@ -230,7 +230,7 @@ describe('syncProfileWithSubscription — one case per PayPal status', () => {
 describe('syncProfileWithSubscription — the yearly plan is one year with no renewal', () => {
   // One billing cycle at PayPal: no next billing time. PayPal may keep it ACTIVE or call it EXPIRED right away.
   const yearlySub = (status: string, paidDaysAgo: number) =>
-    sub({ status, plan_id: YEARLY, start_time: daysAgo(paidDaysAgo), billing_info: { last_payment: { time: daysAgo(paidDaysAgo), amount: { value: '690.00', currency_code: 'ILS' } } } })
+    sub({ status, plan_id: YEARLY, start_time: daysAgo(paidDaysAgo), billing_info: { last_payment: { time: daysAgo(paidDaysAgo), amount: { value: '990.00', currency_code: 'ILS' } } } })
 
   for (const status of ['ACTIVE', 'EXPIRED']) {
     it(`just paid, PayPal says ${status}: a year of access, ending a year after the payment`, async () => {
@@ -351,7 +351,7 @@ describe('syncProfileWithSubscription — stale subscriptions and ownership', ()
 
   it('a NEW live subscription takes over from an old cancelled one', async () => {
     db.seed('profiles', [profile({ user_type: 'subscription', subscription_id: OLD_SUB, paypal_subscription_id: OLD_SUB, paypal_status: 'CANCELLED', current_period_end: inDays(3), cancellation_date: daysAgo(2), subscription_start_date: daysAgo(90) })])
-    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY, billing_info: { next_billing_time: inDays(365), last_payment: paid('690.00') } }))
+    const result = await syncProfileWithSubscription(sub({ plan_id: YEARLY, billing_info: { next_billing_time: inDays(365), last_payment: paid('990.00') } }))
     expect(result).toMatchObject({ ok: true, transition: 'activated', plan: 'yearly' })
     expect(row()).toMatchObject({ paypal_subscription_id: SUB, subscription_id: SUB, paypal_status: 'ACTIVE', plan: 'yearly', cancellation_date: null })
     expect(Date.parse(row().subscription_start_date as string)).toBeGreaterThan(Date.now() - 2 * DAY)

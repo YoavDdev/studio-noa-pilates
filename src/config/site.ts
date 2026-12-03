@@ -83,11 +83,11 @@ export const STUDIO = {
 /**
  * Subscription prices in ₪, VAT included. Display only — billing lives in /packages, and the
  * PayPal plans must be created with exactly these amounts (the go-live checklist compares them).
- * Launch price for a young library (decided 2026-12-02): yearly = 10 months.
+ * Set by the owner 2026-12-03 (was 69 / 690 at launch): yearly = 10 months.
  */
 export const PRICES = {
-  monthly: 69,
-  yearly: 690,
+  monthly: 99,
+  yearly: 990,
 } as const
 
 /**
@@ -148,14 +148,15 @@ export const LEGAL: {
   pricesIncludeVat: boolean | null
 } = {
   // From her עוסק מורשה certificate (tax authority, registered 30/10/2022): registered name
-  // "אברמן נועה", trade name "נועה גורלניק פלאטיס". Update here if she moves or re-registers.
+  // "אברמן נועה", trade name "נועה גורלניק פלאטיס". Address: her current one, given by the owner
+  // 2026-12-03 (the certificate still shows the previous address, דבורה בארון 3).
   businessName: 'נועה גורלניק פלאטיס (אברמן נועה)',
   businessId: '203036447',
   businessType: 'עוסק מורשה',
-  address: 'דבורה בארון 3, ראשון לציון',
+  address: 'ההזנק 5, ראשון לציון',
   phone: '054-7388184', // the studio's public number
   email: 'guralnikn@gmail.com',
   accessibilityContactName: 'נועה גורלניק',
   accessibilityEmail: 'guralnikn@gmail.com',
-  pricesIncludeVat: true, // confirmed by the owner 2026-12-02: ₪69 / ₪690 include VAT
+  pricesIncludeVat: true, // confirmed by the owner 2026-12-02: the prices include VAT
 }
