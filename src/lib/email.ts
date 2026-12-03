@@ -46,7 +46,22 @@ export function replyToAddress(): string | null {
 
 /** Where admin notifications and the contact form go. */
 export function studioInbox(): string | null {
-  return validAddress(process.env.NOA_EMAIL) ?? validAddress(CONTACT.email) ?? validAddress(process.env.ADMIN_EMAIL)
+  return validAddress(process.env.NOA_EMAIL) ?? validAddress(CONTACT.email)
+}
+
+/**
+ * Extra people who get a copy of everything sent to the studio inbox (admin notices, contact
+ * messages, cancellation requests): STUDIO_CC_EMAIL, comma-separated. Used so the developer
+ * sees failed payments and requests alongside Noa. Never includes the inbox itself.
+ */
+export function studioCopies(): string[] {
+  const inbox = studioInbox()?.toLowerCase()
+  const seen = new Set<string>()
+  for (const part of (process.env.STUDIO_CC_EMAIL ?? '').split(',')) {
+    const address = validAddress(part)
+    if (address && address.toLowerCase() !== inbox) seen.add(address)
+  }
+  return [...seen].slice(0, 5)
 }
 
 export function isEmailConfigured(): boolean {
@@ -118,6 +133,8 @@ export interface SendEmailInput {
    */
   dedupe?: 'best-effort' | 'strict'
   replyTo?: string | null
+  /** Copies (studio mail only). Not part of the dedupe key and not logged per recipient. */
+  cc?: string[]
 }
 
 export interface SendEmailResult {
@@ -198,6 +215,7 @@ async function deliver(input: SendEmailInput): Promise<SendEmailResult> {
   }
 
   const replyTo = validAddress(input.replyTo) ?? replyToAddress()
+  const cc = (input.cc ?? []).filter((address) => validAddress(address) && address.toLowerCase() !== to.toLowerCase())
   try {
     const { data, error } = await api.emails.send({
       from: fromAddress(),
@@ -205,6 +223,7 @@ async function deliver(input: SendEmailInput): Promise<SendEmailResult> {
       subject: content.subject,
       html: renderEmail(content),
       ...(replyTo ? { replyTo } : {}),
+      ...(cc.length ? { cc } : {}),
     })
     if (error) {
       const code = errorCode(error)
@@ -347,6 +366,7 @@ export async function notifyAdmin(
   return sendEmail({
     template: 'admin_notice',
     to: inbox,
+    cc: studioCopies(),
     userId: customer.id,
     dedupeKey: `admin:${notice}:${details.subscriptionId}${details.bucket ? `:${details.bucket}` : ''}`,
     // Activation / cancellation are already claimed by the sync; a failure streak is not, so it needs the log.
@@ -425,6 +445,7 @@ export async function sendContactEmail(from: string, name: string, message: stri
       await sendEmail({
         template: 'cancel_request',
         to: inbox,
+        cc: studioCopies(),
         replyTo: from,
         userId,
         data: { fromName: name, fromEmail: from, body: message, customerUrl: userId ? `${SITE_URL}/admin/users/${userId}` : null },
@@ -435,6 +456,7 @@ export async function sendContactEmail(from: string, name: string, message: stri
     await sendEmail({
       template: 'contact',
       to: inbox,
+      cc: studioCopies(),
       replyTo: from,
       data: { fromName: name, fromEmail: from, body: message },
     }),

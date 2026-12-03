@@ -199,6 +199,18 @@ describe('contact form', () => {
     await sendContactEmail('dana@example.com', 'דנה', 'שלום, שאלה על השיעורים')
     expect(log()[0]).toMatchObject({ template: 'contact', user_id: null })
   })
+
+  it('studio mail is copied to STUDIO_CC_EMAIL, never to the inbox itself, and customer mail is not', async () => {
+    process.env.STUDIO_CC_EMAIL = 'dev@example.com, studio@example.com, not-an-address'
+    try {
+      await sendContactEmail('dana@example.com', 'דנה', 'שלום, שאלה על השיעורים')
+      expect(resend.send.mock.calls[0][0]).toMatchObject({ to: 'studio@example.com', cc: ['dev@example.com'] })
+      await sendEmail({ template: 'welcome', to: 'dana@example.com', userId: USER_ID, data: { name: 'דנה' } })
+      expect(resend.send.mock.calls[1][0].cc).toBeUndefined()
+    } finally {
+      delete process.env.STUDIO_CC_EMAIL
+    }
+  })
 })
 
 describe('sendNewsletter', () => {
