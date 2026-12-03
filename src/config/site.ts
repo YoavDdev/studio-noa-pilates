@@ -144,13 +144,15 @@ export const LEGAL: {
   /** Whether displayed prices include VAT. null = unknown → the text says "כולל מע״מ, ככל שהוא חל" */
   pricesIncludeVat: boolean | null
 } = {
-  businessName: 'נועה גורלניק', // TODO(noa): confirm the name as registered with the tax authority
-  businessId: null, // TODO(noa): ח.פ / ע.מ number
-  businessType: null, // TODO(noa): עוסק מורשה / עוסק פטור / חברה
-  address: null, // TODO(noa): business address
-  phone: null, // TODO(noa): phone number for service and cancellation
+  // From her עוסק מורשה certificate (tax authority, registered 30/10/2022): registered name
+  // "אברמן נועה", trade name "נועה גורלניק פלאטיס". Update here if she moves or re-registers.
+  businessName: 'נועה גורלניק פלאטיס (אברמן נועה)',
+  businessId: '203036447',
+  businessType: 'עוסק מורשה',
+  address: 'דבורה בארון 3, ראשון לציון',
+  phone: '054-7388184', // the studio's public number
   email: 'guralnikn@gmail.com',
-  accessibilityContactName: 'נועה גורלניק', // TODO(noa): confirm who answers accessibility requests
+  accessibilityContactName: 'נועה גורלניק',
   accessibilityEmail: 'guralnikn@gmail.com',
   pricesIncludeVat: true, // confirmed by the owner 2026-12-02: ₪69 / ₪690 include VAT
 }
