@@ -1,4 +1,4 @@
-import { CONTACT, PRICES, SEO, SITE, SITE_URL } from '@/config/site'
+import { CONTACT, LEGAL, PRICES, SEO, SITE, SITE_URL, STUDIO } from '@/config/site'
 
 /*
  * schema.org data for search engines (rendered on the homepage). It states only what the page
@@ -18,6 +18,20 @@ export function StructuredData({ about, image }: { about: string; image: string 
     knowsAbout: SEO.topics,
     ...(CONTACT.instagram ? { sameAs: [CONTACT.instagram] } : {}),
   }
+  // Her physical studio: gives search engines the logo and ties the site to the local business.
+  const studio = {
+    '@type': 'HealthClub',
+    '@id': `${SITE_URL}/#studio`,
+    name: STUDIO.name,
+    alternateName: ['נועה פילאטיס', 'סטודיו נועה פילאטיס', 'נועה גורלניק פלאטיס'],
+    url: SITE_URL,
+    logo: `${SITE_URL}${STUDIO.logo}`,
+    image: `${SITE_URL}${image}`,
+    founder: { '@id': `${SITE_URL}/#noa` },
+    address: { '@type': 'PostalAddress', streetAddress: STUDIO.street, addressLocality: STUDIO.city, addressCountry: 'IL' },
+    ...(LEGAL.phone ? { telephone: `+972${LEGAL.phone.replace(/\D/g, '').replace(/^0/, '')}` } : {}),
+    ...(CONTACT.instagram ? { sameAs: [CONTACT.instagram] } : {}),
+  }
   const website = {
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
@@ -26,7 +40,7 @@ export function StructuredData({ about, image }: { about: string; image: string 
     alternateName: [SEO.nameEn, 'נועה גורלניק — תנועה ונשימה'],
     description: SITE.description,
     inLanguage: 'he-IL',
-    publisher: { '@id': `${SITE_URL}/#noa` },
+    publisher: { '@id': `${SITE_URL}/#studio` },
   }
   const service = {
     '@type': 'Service',
@@ -41,6 +55,6 @@ export function StructuredData({ about, image }: { about: string; image: string 
       { '@type': 'Offer', name: 'מנוי שנתי', price: PRICES.yearly, priceCurrency: 'ILS', url: `${SITE_URL}/packages`, availability: 'https://schema.org/InStock' },
     ],
   }
-  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [person, website, service] }).replace(/</g, '\\u003c')
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [person, studio, website, service] }).replace(/</g, '\\u003c')
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
 }

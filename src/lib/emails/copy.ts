@@ -1,7 +1,7 @@
 /**
  * ALL e-mail wording lives in this file — one function per template.
  * Voice: Noa, first person, warm, feminine singular ("את", "בחרי", "שמחה שהצטרפת").
- * Lines marked `// TODO(noa): confirm` are waiting for Noa's approval of the wording.
+ * The wording was approved by the owner on 2026-12-03.
  *
  * Prices are read from src/config/site.ts — never typed here.
  */
@@ -135,17 +135,15 @@ const subjectLine = (value: string | undefined, fallback: string) =>
 export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> = {
   // ── Trial ────────────────────────────────────────────────────────────
   welcome: (d) => ({
-    subject: 'ברוכה הבאה — הספרייה פתוחה בפנייך', // TODO(noa): confirm
+    subject: 'ברוכה הבאה — הספרייה פתוחה בפנייך',
     preheader: `${TRIAL_DAYS} ימי ניסיון עם גישה מלאה לכל השיעורים.`,
     eyebrow: 'ברוכה הבאה',
-    title: 'טוב שהצטרפת', // TODO(noa): confirm
+    title: 'טוב שהצטרפת',
     blocks: [
       p(greeting(d.name)),
-      // TODO(noa): confirm
       p(
         `שמחה שאת כאן. לרשותך ${strong(`${TRIAL_DAYS} ימי ניסיון`)} עם גישה מלאה לכל השיעורים בספרייה — בזמן שלך, בקצב שלך, ובלי להשאיר פרטי תשלום.`,
       ),
-      // TODO(noa): confirm
       p('אם את בהיריון, אחרי לידה או חוזרת לתנועה אחרי הפסקה — התחילי בעדינות, הקשיבי לגוף, ובחרי את השיעורים שמרגישים לך נכון היום.'),
       button('לספריית השיעורים', '/videos'),
       rule,
@@ -158,19 +156,17 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
   trial_ending_5d: (d) => {
     const ends = formatHebrewDate(d.trialEndsAt)
     return {
-      subject: 'תקופת הניסיון שלך מסתיימת בקרוב', // TODO(noa): confirm
+      subject: 'תקופת הניסיון שלך מסתיימת בקרוב',
       preheader: 'מה קורה לגישה שלך בסיום הניסיון.',
       eyebrow: 'תקופת ניסיון',
-      title: 'הניסיון שלך מתקרב לסיום', // TODO(noa): confirm
+      title: 'הניסיון שלך מתקרב לסיום',
       blocks: [
         p(greeting(d.name)),
-        // TODO(noa): confirm
         p(
           ends
             ? `רציתי לעדכן אותך שתקופת הניסיון שלך מסתיימת ב־${strong(ends)}. עד אז הגישה שלך לכל השיעורים נשארת פתוחה כרגיל.`
             : 'רציתי לעדכן אותך שתקופת הניסיון שלך מסתיימת בעוד כמה ימים. עד אז הגישה שלך לכל השיעורים נשארת פתוחה כרגיל.',
         ),
-        // TODO(noa): confirm
         p('בסיום הניסיון הגישה לשיעורים נסגרת. לא יתבצע שום חיוב — לא השארת פרטי תשלום. אם תרצי להמשיך לתרגל, אפשר לפתוח מנוי בעמוד המסלולים.'),
         button('למסלולי המנוי', '/packages'),
       ],
@@ -178,28 +174,26 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
   },
 
   trial_ending_1d: (d) => ({
-    subject: 'מחר מסתיימת תקופת הניסיון שלך', // TODO(noa): confirm
+    subject: 'מחר מסתיימת תקופת הניסיון שלך',
     preheader: 'מה קורה לגישה שלך מחר.',
     eyebrow: 'תקופת ניסיון',
-    title: 'מחר מסתיים הניסיון', // TODO(noa): confirm
+    title: 'מחר מסתיים הניסיון',
     blocks: [
       p(greeting(d.name)),
-      // TODO(noa): confirm
       p('מחר מסתיימת תקופת הניסיון שלך, והגישה לשיעורים תיסגר. לא יתבצע שום חיוב. אם תרצי להמשיך בלי הפסקה, אפשר לפתוח מנוי בעמוד המסלולים.'),
       button('למסלולי המנוי', '/packages'),
     ],
   }),
 
   trial_ended: (d) => ({
-    subject: 'תקופת הניסיון שלך הסתיימה', // TODO(noa): confirm
+    subject: 'תקופת הניסיון שלך הסתיימה',
     preheader: 'הגישה לשיעורים נסגרה; החשבון שלך נשאר.',
     eyebrow: 'תקופת ניסיון',
     title: 'תקופת הניסיון הסתיימה',
     blocks: [
       p(greeting(d.name)),
-      // TODO(noa): confirm
       p('תקופת הניסיון שלך הסתיימה והגישה לשיעורים נסגרה. לא חויבת בדבר, והחשבון שלך נשאר כמו שהוא. תודה שתרגלת איתי.'),
-      p('אם תרצי לחזור לספרייה, אפשר לפתוח מנוי בכל רגע בעמוד המסלולים.'), // TODO(noa): confirm
+      p('אם תרצי לחזור לספרייה, אפשר לפתוח מנוי בכל רגע בעמוד המסלולים.'),
       button('למסלולי המנוי', '/packages'),
     ],
   }),
@@ -221,23 +215,21 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
     if (next) rows.push([plan === 'yearly' ? 'המנוי בתוקף עד' : 'החידוש הבא', escapeHtml(next)])
     rows.push(['אמצעי תשלום', 'PayPal'])
     return {
-      subject: 'אישור הצטרפות — המנוי שלך פעיל', // TODO(noa): confirm
+      subject: 'אישור הצטרפות — המנוי שלך פעיל',
       preheader: plan === 'yearly' ? 'פרטי העסקה, עד מתי המנוי בתוקף ואיך מבטלים.' : 'פרטי העסקה, מועד החידוש ואיך מבטלים.',
       eyebrow: 'אישור מנוי',
       title: 'המנוי שלך פעיל',
       blocks: [
         p(greeting(d.name)),
-        p('תודה שהצטרפת. מעכשיו כל הספרייה פתוחה בפנייך — מתי שנוח לך. אלה פרטי העסקה, כדאי לשמור את המייל הזה:'), // TODO(noa): confirm
+        p('תודה שהצטרפת. מעכשיו כל הספרייה פתוחה בפנייך — מתי שנוח לך. אלה פרטי העסקה, כדאי לשמור את המייל הזה:'),
         { type: 'facts', rows },
         button('לספריית השיעורים', '/videos'),
         rule,
-        // TODO(noa): confirm — legal wording, to be reviewed together with /terms
         p(
           plan === 'yearly'
             ? `${strong('בסוף השנה')} המנוי מסתיים מעצמו ולא יבוצע שום חיוב נוסף. אם תרצי להמשיך, תוכלי לפתוח מנוי חדש. ${strong('רוצה לסיים לפני כן?')} אפשר לבקש ביטול בכל רגע ב${link('טופס הביטול', `${SITE_URL}/cancel`)}, ולקבל החזר יחסי על התקופה שנותרה.`
             : `${strong('איך מבטלים?')} בכל רגע, ב${link('אזור האישי', `${SITE_URL}/profile`)} או ב${link('טופס הביטול', `${SITE_URL}/cancel`)}. אחרי ביטול לא יהיו חיובים נוספים, והגישה נשארת עד סוף התקופה ששולמה.`,
         ),
-        // TODO(noa): confirm — legal wording
         p(
           `${strong('זכות ביטול בתוך 14 יום:')} לפי חוק הגנת הצרכן אפשר לבטל את העסקה בתוך 14 ימים מהיום שבו קיבלת את המייל הזה, ולקבל החזר בהתאם לתנאים שב${link('תקנון', `${SITE_URL}/terms`)}.`,
         ),
@@ -249,18 +241,16 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
   },
 
   payment_failed: (d) => ({
-    subject: 'התשלום על המנוי לא עבר', // TODO(noa): confirm
+    subject: 'התשלום על המנוי לא עבר',
     preheader: 'כמה צעדים קצרים כדי שהגישה שלך לא תיפסק.',
     eyebrow: 'תשלום',
-    title: 'התשלום לא עבר', // TODO(noa): confirm
+    title: 'התשלום לא עבר',
     blocks: [
       p(greeting(d.name)),
-      // TODO(noa): confirm
       p('ניסינו לחדש את המנוי שלך, אבל החיוב ב־PayPal לא עבר. זה קורה — בדרך כלל בגלל כרטיס שפג תוקפו או מסגרת שהתמלאה.'),
-      p(`${strong('מה עושים?')} נכנסים לחשבון ה־PayPal שלך, מעדכנים את אמצעי התשלום, ו־PayPal ינסה לחייב שוב בימים הקרובים.`), // TODO(noa): confirm
+      p(`${strong('מה עושים?')} נכנסים לחשבון ה־PayPal שלך, מעדכנים את אמצעי התשלום, ו־PayPal ינסה לחייב שוב בימים הקרובים.`),
       { type: 'button', label: 'לחשבון ה־PayPal שלי', href: 'https://www.paypal.com/myaccount/autopay/' },
       rule,
-      // TODO(noa): confirm
       note(
         `אם החיוב לא יצליח גם בניסיונות הבאים, PayPal ישהה את המנוי והגישה לשיעורים תיסגר עד שהתשלום יוסדר. את מצב המנוי אפשר לראות ב${link('אזור האישי', `${SITE_URL}/profile`)}. צריכה עזרה? פשוט השיבי למייל הזה.`,
       ),
@@ -272,19 +262,18 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
   yearly_renewal_reminder: (d) => {
     const ends = formatHebrewDate(d.nextBillingDate)
     return {
-      subject: 'המנוי השנתי שלך מסתיים בקרוב', // TODO(noa): confirm
+      subject: 'המנוי השנתי שלך מסתיים בקרוב',
       preheader: ends ? `המנוי בתוקף עד ${ends}. לא יבוצע חיוב נוסף.` : 'המנוי השנתי מתקרב לסיום. לא יבוצע חיוב נוסף.',
       eyebrow: 'מנוי שנתי',
-      title: 'השנה שלך מתקרבת לסיום', // TODO(noa): confirm
+      title: 'השנה שלך מתקרבת לסיום',
       blocks: [
         p(greeting(d.name)),
-        // TODO(noa): confirm
         p(
           ends
             ? `המנוי השנתי שלך בתוקף עד ${strong(ends)}. עד אז הגישה שלך לכל השיעורים נשארת פתוחה כרגיל.`
             : 'המנוי השנתי שלך מסתיים בקרוב. עד אז הגישה שלך לכל השיעורים נשארת פתוחה כרגיל.',
         ),
-        p(`${strong('המנוי אינו מתחדש אוטומטית, ולא יבוצע שום חיוב.')} בסיום השנה הגישה לשיעורים נסגרת, והחשבון שלך נשאר. אם תרצי להמשיך לתרגל, אפשר לפתוח מנוי חדש בעמוד המסלולים מהיום שבו המנוי מסתיים.`), // TODO(noa): confirm
+        p(`${strong('המנוי אינו מתחדש אוטומטית, ולא יבוצע שום חיוב.')} בסיום השנה הגישה לשיעורים נסגרת, והחשבון שלך נשאר. אם תרצי להמשיך לתרגל, אפשר לפתוח מנוי חדש בעמוד המסלולים מהיום שבו המנוי מסתיים.`),
         button('למסלולי המנוי', '/packages'),
       ],
     }
@@ -294,7 +283,7 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
     const until = formatHebrewDate(d.accessUntil)
     const stillOpen = !!until && !!d.accessUntil && Date.parse(d.accessUntil) > Date.now()
     return {
-      subject: 'המנוי שלך בוטל', // TODO(noa): confirm
+      subject: 'המנוי שלך בוטל',
       preheader: stillOpen ? `הגישה שלך נשארת פתוחה עד ${until}.` : 'לא יבוצעו חיובים נוספים.',
       eyebrow: 'ביטול מנוי',
       title: 'המנוי בוטל',
@@ -302,34 +291,32 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
         p(greeting(d.name)),
         p('המנוי שלך בוטל ולא יבוצעו חיובים נוספים.'),
         ...(stillOpen ? [p(`הגישה שלך לכל השיעורים נשארת פתוחה עד ${strong(until as string)} — סוף התקופה שכבר שולמה.`)] : []),
-        p('תודה שתרגלת איתי. הדלת נשארת פתוחה — אפשר לחזור בכל רגע.'), // TODO(noa): confirm
+        p('תודה שתרגלת איתי. הדלת נשארת פתוחה — אפשר לחזור בכל רגע.'),
         button('חידוש המנוי', '/packages'),
       ],
     }
   },
 
   subscription_ended: (d) => ({
-    subject: 'המנוי שלך הסתיים', // TODO(noa): confirm
+    subject: 'המנוי שלך הסתיים',
     preheader: 'הגישה לשיעורים נסגרה — אפשר לחדש בכל רגע.',
     eyebrow: 'מנוי',
     title: 'המנוי הסתיים',
     blocks: [
       p(greeting(d.name)),
-      // TODO(noa): confirm
       p('התקופה ששולמה במנוי שלך הסתיימה, והגישה לשיעורים נסגרה. לא יבוצעו חיובים נוספים.'),
-      p('אם תרצי לחזור — אשמח לראות אותך שוב. מנוי חדש נפתח בכמה לחיצות.'), // TODO(noa): confirm
+      p('אם תרצי לחזור — אשמח לראות אותך שוב. מנוי חדש נפתח בכמה לחיצות.'),
       button('חידוש המנוי', '/packages'),
     ],
   }),
 
   manual_access_granted: (d) => ({
-    subject: 'קיבלת גישה מלאה לספרייה', // TODO(noa): confirm
+    subject: 'קיבלת גישה מלאה לספרייה',
     preheader: 'כל השיעורים פתוחים בפנייך.',
     eyebrow: 'גישה במתנה',
-    title: 'הספרייה פתוחה בפנייך', // TODO(noa): confirm
+    title: 'הספרייה פתוחה בפנייך',
     blocks: [
       p(greeting(d.name)),
-      // TODO(noa): confirm
       p('פתחתי לך גישה מלאה לכל השיעורים בספרייה — בלי תשלום ובלי צורך בפרטי אשראי. תיהני, ותרגלי בקצב שלך.'),
       button('לספריית השיעורים', '/videos'),
     ],
@@ -344,7 +331,6 @@ export const EMAIL_COPY: Record<EmailTemplate, (d: EmailData) => EmailContent> =
     eyebrow: 'ניוזלטר · פרסומת',
     title: subjectLine(d.subject, 'עדכון מנועה'),
     blocks: [{ type: 'text', text: d.body ?? '' }, button('לכניסה לאתר', '/videos')],
-    // TODO(noa): confirm
     footerHtml: `${
       d.unsubscribeUrl
         ? `קיבלת את המייל הזה כי אישרת לקבל עדכונים מהאתר. לא רוצה לקבל עוד? ${link('להסרה מרשימת התפוצה', d.unsubscribeUrl)} — או פשוט השיבי למייל הזה עם המילה ״הסר״.`

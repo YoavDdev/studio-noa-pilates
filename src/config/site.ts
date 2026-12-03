@@ -14,7 +14,8 @@ export const SITE = {
 } as const
 
 /**
- * Logo slot. TODO(noa): drop the logo files into public/img/brand/ and set the paths here,
+ * Logo slot. Her logo files are in public/img/brand/ (see the README there). To show an image
+ * instead of the drawn mark + name, set the paths here,
  * e.g. logo: '/img/brand/logo.svg'. SVG (or a transparent PNG at least 400px wide), horizontal.
  * `logoOnDark` is the light version for the footer and dark sections; when null, `logo` is used there too.
  * While `logo` is null the header and footer show her logo mark redrawn as vectors (Mark in
@@ -26,7 +27,7 @@ export const BRAND: { logo: string | null; logoOnDark: string | null; ringWords:
   /**
    * Words on the logo ring around the hero photo. Noa's logo file reads "Noa Pilates Studio";
    * the site carries her own name, so the ring does too. To use the original wording:
-   * ['Noa', 'Pilates', 'Studio']. TODO(noa): confirm
+   * ['Noa', 'Pilates', 'Studio'].
    */
   ringWords: ['Noa', 'Guralnik', '·', 'Movement', '&', 'Breath'],
 }
@@ -75,6 +76,11 @@ export const SEO = {
 export const STUDIO = {
   bookingUrl: 'https://lee.co.il/b/7f6EJ',
   address: 'משה לוי 16, ראשון לציון',
+  street: 'משה לוי 16',
+  city: 'ראשון לציון',
+  /** As in her logo */
+  name: 'Noa Pilates Studio',
+  logo: '/img/brand/logo-square-512.png',
 } as const
 
 /**
@@ -89,7 +95,7 @@ export const PRICES = {
 
 /**
  * Contact details.
- * TODO(noa): the real values are not known yet. While a value is `null` the
+ * While a value is `null` the
  * footer simply does not render that link — nothing fake is shown to visitors.
  * (The old footer had the placeholders noa@studio-noa.com / wa.me/972500000000 /
  * instagram.com, which were never real.)
@@ -102,7 +108,7 @@ export const CONTACT: {
   instagram: string | null
 } = {
   email: 'guralnikn@gmail.com',
-  whatsapp: null, // TODO(noa): WhatsApp number
+  whatsapp: '972547388184', // the studio's number (054-7388184)
   instagram: 'https://www.instagram.com/studio_noa_movment/',
 }
 

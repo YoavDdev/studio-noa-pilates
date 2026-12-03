@@ -1,8 +1,7 @@
 /**
  * ALL copy of the homepage (src/app/page.tsx) lives here, top to bottom in page order.
  *
- * `// TODO(noa): confirm` marks text that was written for the design and has
- * not been approved by Noa yet. Unmarked text comes from the previous site.
+ * The wording was approved by the owner on 2026-12-03.
  *
  * The lesson categories in section 03 are NOT here: they are the real
  * top-level Vimeo folders (src/lib/folders.ts), with subtitles/images that are
@@ -26,7 +25,7 @@ export const HERO = {
     alt: 'נועה גורלניק בתנוחת משולש עם מקל עץ, בסטודיו מואר באור טבעי',
     label: 'תמונת נועה — תנועה עם מקל',
     captionStart: 'Flystick',
-    captionEnd: 'סטודיו, אור טבעי', // TODO(noa): confirm
+    captionEnd: 'סטודיו, אור טבעי',
   },
   guest: {
     primary: 'התחילי מסע',
@@ -58,7 +57,8 @@ export const ABOUT = {
   titleLines: ['נעים', 'להכיר'],
   lead: 'אמא לשניים, בת 34, חיה את עולם התנועה מגיל 4.',
   body: 'מ-2015 נכנסתי להדריך אינספור אנשים ולטפל ממקום של הקשבה, הנאה ולא מאבק — ליצור חיבור של הרמוניה, אהבה וריפוי. יציאה לחקירה וגילויים, לשחרר את האוטומט שאנחנו חיים בו.',
-  // TODO(noa): confirm — the three figures are derived from the text above
+  // Facts from her studio page (lee.co.il/b/7f6EJ); wording approved by the owner 2026-12-03.
+  more: 'היום אני מלמדת בסטודיו שלי בראשון לציון: פילאטיס מזרן לכל הרמות, שיעורים לנשים בהריון ואחרי לידה, פלייסטיק ויוגה. את אותה גישה הבאתי גם לכאן — ספרייה של שיעורים מוקלטים, שאפשר לתרגל איתה בבית, בזמן שמתאים לך ובקצב שלך.',
   facts: [
     { label: 'בתנועה מגיל', value: '4' },
     { label: 'מדריכה משנת', value: '2015' },
@@ -86,7 +86,6 @@ export const METHOD = {
   num: '02',
   label: 'השיטה',
   titleLines: ['תנועה ממקום', 'של הקשבה,', 'לא של מאבק.'],
-  // TODO(noa): confirm
   body: 'חמישה עקרונות שחוזרים בכל שיעור. לא עוד אימון שצריך לשרוד, אלא שיטה שמלמדת את הגוף לנוע טוב יותר, לנשום עמוק יותר ולהרגיש בבית.',
   photo: {
     label: 'נועה מדגימה — עבודה עם מקל',
@@ -94,7 +93,6 @@ export const METHOD = {
     alt: 'נועה בתנוחת איזון על מזרן בסטודיו, יד ורגל מושטות',
     position: '50% 50%',
   },
-  // TODO(noa): confirm — names and descriptions of all five pillars
   pillars: [
     {
       name: 'נשימה',
@@ -127,7 +125,7 @@ export const METHOD = {
 export const LIBRARY = {
   num: '03',
   label: 'ספריית השיעורים',
-  title: 'בחרי מה הגוף מבקש היום', // TODO(noa): confirm
+  title: 'בחרי מה הגוף מבקש היום',
   allLink: 'לכל השיעורים',
   /** Hint next to the folder that is on stage: a second click enters it */
   enter: 'לכניסה',
@@ -137,8 +135,8 @@ export const LIBRARY = {
   photoLabel: (folderName: string) => `תמונת קטגוריה — ${folderName}`,
   /** Shown when the folder list cannot be loaded (Vimeo unreachable) */
   fallback: {
-    title: 'הספרייה מתעדכנת ברגעים אלה', // TODO(noa): confirm
-    text: 'רשימת הנושאים לא נטענה כרגע. כל השיעורים מחכים לך בספרייה.', // TODO(noa): confirm
+    title: 'הספרייה מתעדכנת ברגעים אלה',
+    text: 'רשימת הנושאים לא נטענה כרגע. כל השיעורים מחכים לך בספרייה.',
     cta: 'לספריית השיעורים',
   },
 }
@@ -146,8 +144,7 @@ export const LIBRARY = {
 export const HOW = {
   num: '04',
   label: 'איך זה עובד',
-  titleLines: ['שלושה צעדים', 'אל המזרן'], // TODO(noa): confirm
-  // TODO(noa): confirm — all three steps
+  titleLines: ['שלושה צעדים', 'אל המזרן'],
   steps: [
     {
       title: 'נרשמות',
@@ -234,8 +231,7 @@ export const PRICING = {
 export const FAQ = {
   num: '06',
   label: 'שאלות ותשובות',
-  titleLines: ['לפני', 'שמתחילות'], // TODO(noa): confirm
-  // TODO(noa): confirm — every question and answer below
+  titleLines: ['לפני', 'שמתחילות'],
   items: [
     {
       q: 'האם השיעורים מתאימים למתחילות?',
@@ -286,7 +282,7 @@ export const CONTACT_SECTION = {
 }
 
 export const FINAL = {
-  label: 'המזרן מחכה', // TODO(noa): confirm
+  label: 'המזרן מחכה',
   titleLines: ['להתאהב', 'בעצמך מחדש'],
   guestCta: 'התחילי מסע',
   trialNote: `${TRIAL_DAYS} ימי ניסיון חינם · בלי פרטי תשלום`,

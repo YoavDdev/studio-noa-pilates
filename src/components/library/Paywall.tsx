@@ -1,7 +1,6 @@
 import { ButtonLink, Card, LockIcon } from '@/components/site'
 import { BackLink } from './BackLink'
 
-// TODO(noa): confirm — paywall copy
 const COPY = {
   label: 'למנויות הספרייה',
   title: 'השיעור הזה מחכה לך במנוי',

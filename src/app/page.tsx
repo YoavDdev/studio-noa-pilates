@@ -78,7 +78,7 @@ export default async function HomePage() {
 
   return (
     <main id="main" data-header-overlay>
-      <StructuredData about={`${ABOUT.lead} ${ABOUT.body}`} image={HERO.photo.src} />
+      <StructuredData about={`${ABOUT.lead} ${ABOUT.body} ${ABOUT.more}`} image={HERO.photo.src} />
       <SmoothScroll />
 
       {/* ═════════ HERO ═════════ */}
@@ -147,6 +147,9 @@ export default async function HomePage() {
               </Reveal>
               <Reveal as="p" className="type-body" delay={1}>
                 {ABOUT.body}
+              </Reveal>
+              <Reveal as="p" className="type-body" delay={1}>
+                {ABOUT.more}
               </Reveal>
               <Reveal as="dl" className="home-facts" delay={2}>
                 {ABOUT.facts.map((fact) => (

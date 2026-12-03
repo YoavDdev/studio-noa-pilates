@@ -79,7 +79,6 @@ export default async function VideosPage() {
       {locked && (
         <Section size="compact" label="מנוי">
           <div className="lib-access">
-            {/* TODO(noa): confirm */}
             <p>
               <LockIcon />
               <span>
