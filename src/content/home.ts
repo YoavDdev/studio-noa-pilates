@@ -41,12 +41,12 @@ export const HERO = {
 
 /** The moving band under the hero. */
 export const DISCIPLINES = [
-  'Contrology',
+  'קונטרולוגיה',
   'פלייסטיק',
   'כוח',
   'גמישות',
   'ריקוד מודרני',
-  'Movement',
+  'תנועה',
   'נשימה',
   'תודעה',
 ]
