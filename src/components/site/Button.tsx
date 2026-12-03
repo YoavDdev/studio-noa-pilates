@@ -91,6 +91,7 @@ export function ButtonLink({ variant, size, tone, block, arrow, className, child
       {...rest}
     >
       {inner}
+      {external && <span className="sr-only"> (נפתח בלשונית חדשה)</span>}
     </a>
   )
 }

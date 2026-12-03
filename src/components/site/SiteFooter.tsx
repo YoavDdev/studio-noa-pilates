@@ -72,6 +72,7 @@ export function SiteFooter() {
                     {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   >
                     {c.label}
+                    {c.href.startsWith('http') && <span className="sr-only"> (נפתח בלשונית חדשה)</span>}
                   </a>
                 </li>
               ))}

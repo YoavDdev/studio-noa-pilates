@@ -1411,7 +1411,8 @@
     .home-pillar-num {
       animation: home-num-in linear both;
       animation-timeline: view();
-      animation-range: entry 40% cover 35%;
+      /* done once the row is fully on screen, so the number is never faint while it is being read */
+      animation-range: entry 0% entry 100%;
     }
   }
   /* HERO, on scroll — layers leave at different speeds (desktop) */
