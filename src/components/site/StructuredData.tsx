@@ -18,9 +18,10 @@ export function StructuredData({ about, image }: { about: string; image: string 
     knowsAbout: SEO.topics,
     ...(CONTACT.instagram ? { sameAs: [CONTACT.instagram] } : {}),
   }
-  // Her physical studio: gives search engines the logo and ties the site to the local business.
+  // Her brand: gives search engines the logo and the names people search for. No address — the
+  // physical studio closed (2026-12); lessons in person are arranged with her directly.
   const studio = {
-    '@type': 'HealthClub',
+    '@type': 'Organization',
     '@id': `${SITE_URL}/#studio`,
     name: STUDIO.name,
     alternateName: ['נועה פילאטיס', 'סטודיו נועה פילאטיס', 'נועה גורלניק פלאטיס'],
@@ -28,7 +29,6 @@ export function StructuredData({ about, image }: { about: string; image: string 
     logo: `${SITE_URL}${STUDIO.logo}`,
     image: `${SITE_URL}${image}`,
     founder: { '@id': `${SITE_URL}/#noa` },
-    address: { '@type': 'PostalAddress', streetAddress: STUDIO.street, addressLocality: STUDIO.city, addressCountry: 'IL' },
     ...(LEGAL.phone ? { telephone: `+972${LEGAL.phone.replace(/\D/g, '').replace(/^0/, '')}` } : {}),
     ...(CONTACT.instagram ? { sameAs: [CONTACT.instagram] } : {}),
   }

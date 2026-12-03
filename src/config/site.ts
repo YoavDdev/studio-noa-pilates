@@ -70,13 +70,11 @@ export const SEO = {
 } as const
 
 /**
- * Noa's physical studio. Face-to-face lessons (private and group) are arranged with her directly,
- * by WhatsApp or phone — see the homepage section #studio. (Her Lee booking page closed, 2026-12.)
+ * Her brand name and logo. The physical studio (and its Lee booking page) closed in 2026-12, so no
+ * address is published. Face-to-face lessons (private and group) are arranged with her directly,
+ * by WhatsApp or phone — see the homepage section #studio.
  */
 export const STUDIO = {
-  address: 'משה לוי 16, ראשון לציון',
-  street: 'משה לוי 16',
-  city: 'ראשון לציון',
   /** As in her logo */
   name: 'Noa Pilates Studio',
   logo: '/img/brand/logo-square-512.png',
