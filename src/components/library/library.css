@@ -506,6 +506,12 @@
   background: #0d0a08;
   container-type: inline-size;
 }
+/* phone, upright: a little air between the header and the frame */
+@media (max-width: 639px) and (orientation: portrait) {
+  .lib-stage-inner {
+    padding-block-start: 0.875rem;
+  }
+}
 @media (min-width: 640px) {
   .lib-stage-inner {
     padding-block-start: clamp(1rem, 2.5vw, 2rem);
@@ -528,6 +534,57 @@
   .lib-player {
     --stage-h: calc(100svh - var(--spacing-header));
   }
+}
+/* Our own full screen, where the browser has none (iPhone): the frame covers the whole page. */
+.lib-player[data-fill] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100dvh;
+  aspect-ratio: auto;
+  margin: 0;
+  outline: 0;
+  background: #000;
+}
+.lib-fill-close {
+  position: absolute;
+  inset-block-start: max(0.75rem, env(safe-area-inset-top, 0px));
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right, 0px));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.lib-fullscreen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--color-on-dark);
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.3em;
+}
+.lib-fullscreen:hover:not(:disabled) {
+  text-decoration-color: currentColor;
+}
+.lib-fullscreen:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .lib-player-frame,
 .lib-player-embed,

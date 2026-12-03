@@ -133,6 +133,8 @@ export function LessonPlayer({
   const [saveFailed, setSaveFailed] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
   const [outOfView, setOutOfView] = useState(false)
+  /** Our own "fill the screen" mode, for browsers without real fullscreen (iPhone). */
+  const [filled, setFilled] = useState(false)
 
   const resumeFrom =
     !initialCompleted &&
@@ -466,6 +468,43 @@ export function LessonPlayer({
     return () => document.removeEventListener('keydown', onKey)
   }, [togglePlay, phase, countdown, nextHref, router])
 
+  /**
+   * Full screen from our own button. Where the browser can do it (computers, Android, iPad) the
+   * player goes truly full screen. An iPhone only lets the video's own control do that, so there
+   * the frame is stretched over the whole page instead, with a button to close it.
+   */
+  const toggleFullscreen = () => {
+    if (filled) {
+      setFilled(false)
+      return
+    }
+    if (phase !== 'live') begin(resumeFrom)
+    const player = playerRef.current
+    if (document.fullscreenEnabled && player) {
+      player
+        .getFullscreen()
+        .then((full) => (full ? player.exitFullscreen() : player.requestFullscreen()))
+        .catch(() => setFilled(true))
+      return
+    }
+    setFilled(true)
+  }
+
+  // While the frame fills the page: no scrolling behind it, and Escape closes it.
+  useEffect(() => {
+    if (!filled) return
+    const { overflow } = document.documentElement.style
+    document.documentElement.style.overflow = 'hidden'
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code === 'Escape') setFilled(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.documentElement.style.overflow = overflow
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [filled])
+
   const toggleCompleted = () => {
     const nextFlag = !completed
     if (!nextFlag) autoCompleteOff.current = true
@@ -488,6 +527,7 @@ export function LessonPlayer({
           className="lib-player"
           data-phase={phase}
           data-vertical={vertical || undefined}
+          data-fill={filled || undefined}
           style={{ '--ar': ratio } as CSSProperties}
         >
           <div ref={mount} className="lib-player-frame" aria-hidden={showPoster || undefined} />
@@ -541,6 +581,12 @@ export function LessonPlayer({
                 </div>
               )}
             </div>
+          )}
+
+          {filled && (
+            <button type="button" className="lib-fill-close" onClick={() => setFilled(false)}>
+              <CloseIcon size={14} /> יציאה ממסך מלא
+            </button>
           )}
 
           {failed && (
@@ -608,6 +654,12 @@ export function LessonPlayer({
             <p className="lib-stage-status" aria-live="polite">
               {saveFailed ? 'ההתקדמות לא נשמרה כרגע' : null}
             </p>
+            <button type="button" className="lib-fullscreen" onClick={toggleFullscreen} disabled={failed}>
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+                <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
+              </svg>
+              מסך מלא
+            </button>
             <Button
               tone="dark"
               variant={completed ? 'primary' : 'secondary'}
@@ -678,7 +730,7 @@ export function LessonPlayer({
       <div
         ref={dock}
         className="lib-dock on-dark"
-        data-show={(outOfView && phase === 'live' && ready) || undefined}
+        data-show={(outOfView && phase === 'live' && ready && !filled) || undefined}
         aria-hidden={!(outOfView && phase === 'live' && ready)}
         inert={!(outOfView && phase === 'live' && ready)}
       >
