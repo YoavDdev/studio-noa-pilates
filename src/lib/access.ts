@@ -25,10 +25,10 @@
  */
 
 /**
- * Free trial, no payment details. 7 days: the norm for small on-demand libraries, and long
- * enough to try a few lessons without watching the whole library for free (decided 2026-12-02).
+ * Free trial, no payment details. 3 days, set by the owner 2026-12-03 (it was 7 at launch).
+ * With 3 days the "ends in a few days" reminder never applies; "ends tomorrow" and "ended" still go out.
  */
-export const TRIAL_DAYS = 7
+export const TRIAL_DAYS = 3
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

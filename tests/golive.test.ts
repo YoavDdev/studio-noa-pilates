@@ -75,8 +75,8 @@ describe('overview numbers', () => {
     paying('yearly'),
     user({ user_type: 'subscription', subscription_id: 'Manual' }), // complimentary: not revenue
     user({ is_admin: true }),
-    user({ user_type: 'trial', trial_start_date: iso(-(TRIAL_DAYS - 2)), created_at: iso(-(TRIAL_DAYS - 2)) }), // ends in 2 days
-    user({ user_type: 'trial', trial_start_date: iso(-1), created_at: iso(-1) }), // ends in TRIAL_DAYS - 1 days
+    user({ user_type: 'trial', trial_start_date: iso(-(TRIAL_DAYS - 1)), created_at: iso(-(TRIAL_DAYS - 1)) }), // ends in 1 day
+    user({ user_type: 'trial', trial_start_date: iso(0), created_at: iso(0) }), // just started: ends in TRIAL_DAYS days
     user({ user_type: 'trial', trial_start_date: iso(-(TRIAL_DAYS + 10)), created_at: iso(-40) }), // expired 10 days ago, did not convert
     paying('monthly', { trial_start_date: iso(-(TRIAL_DAYS + 15)), created_at: iso(-45) }), // trial ended 15 days ago, converted
     user({ paypal_status: 'SUSPENDED', paypal_subscription_id: 'I-BBBBBB222222', payment_failed_at: iso(-8) }),
@@ -96,10 +96,10 @@ describe('overview numbers', () => {
     expect(m.trialsConverted30).toBe(1)
     expect(m.conversionRate).toBe(0.5)
     expect(m.churned30).toBe(1)
-    expect(m.trialsEndingWeek).toBe(2) // with a 7-day trial every running trial ends within the week
+    expect(m.trialsEndingWeek).toBe(2) // the trial is shorter than a week, so every running trial ends within it
   })
 
-  it('needs-attention: failed payments first, then suspended, then trials ending within 3 days', () => {
+  it('needs-attention: failed payments first, then suspended, then trials about to end', () => {
     expect(attentionList(users, NOW).map((i) => i.reason)).toEqual(['payment_failed', 'suspended', 'trial_ending'])
   })
 })

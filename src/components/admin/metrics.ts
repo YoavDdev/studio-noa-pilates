@@ -119,7 +119,8 @@ export function attentionList(users: AdminUser[], now: number): AttentionItem[] 
       items.push({ user, reason: 'suspended', at: Date.parse(user.payment_failed_at ?? '') || now })
     } else if (status === 'trial') {
       const end = trialEndsAt(user, now)
-      if (end !== null && isWithinDays(end, now, 3)) items.push({ user, reason: 'trial_ending', at: end })
+      // The "about to end" window must be shorter than the trial itself, or every running trial is listed.
+      if (end !== null && isWithinDays(end, now, Math.min(3, TRIAL_DAYS - 1))) items.push({ user, reason: 'trial_ending', at: end })
     }
   }
   const order: Record<AttentionReason, number> = { payment_failed: 0, suspended: 1, trial_ending: 2 }
