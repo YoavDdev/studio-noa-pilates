@@ -82,6 +82,8 @@ type RawVideo = {
   status?: string
   is_playable?: boolean
   pictures?: { sizes?: { width?: number; link?: string }[] } | null
+  /** null when the video sits outside every folder */
+  parent_folder?: { uri?: string } | null
 }
 
 type Page<T> = { data?: T[]; paging?: { next?: string | null } }
@@ -227,4 +229,19 @@ export async function listVimeoFolderLessons(projectUri: string, revalidate: num
     revalidate,
   )
   return raw.map(toLesson).filter((l): l is Lesson => l !== null)
+}
+
+/**
+ * Videos that sit outside every folder, newest first. Vimeo has no "root" listing,
+ * so this reads the whole account once and keeps the ones without a parent folder. Throws on failure.
+ */
+export async function listVimeoLooseLessons(revalidate: number): Promise<Lesson[]> {
+  const raw = await vimeoList<RawVideo>(
+    `/me/videos?per_page=${PAGE_SIZE}&sort=date&direction=desc&fields=${VIDEO_FIELDS},parent_folder.uri`,
+    revalidate,
+  )
+  return raw
+    .filter((video) => !video.parent_folder?.uri)
+    .map(toLesson)
+    .filter((l): l is Lesson => l !== null)
 }

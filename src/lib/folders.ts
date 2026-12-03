@@ -20,6 +20,7 @@ import {
   VIMEO_CACHE_TAG,
   VimeoConfigError,
   listVimeoFolderLessons,
+  listVimeoLooseLessons,
   listVimeoProjects,
   type Lesson,
   type VimeoProject,
@@ -28,6 +29,14 @@ import {
 const SETTINGS_TIMEOUT_MS = 2000
 /** Vimeo's root folder — never shown, and not a real parent. */
 const ROOT_FOLDER = 'My library'
+
+/**
+ * Lessons that sit outside every Vimeo folder are still part of the library: they are listed
+ * under this name (library row, its own page, search). It is not a Vimeo folder, so it has no
+ * admin settings and no card on the homepage.
+ */
+export const LOOSE_FOLDER_NAME = 'שיעורים נוספים'
+const LOOSE_FOLDER_SUBTITLE = 'שיעורים שעוד לא שויכו לתיקייה'
 
 export const FOLDERS_REVALIDATE_SECONDS = 300
 
@@ -92,6 +101,8 @@ export interface LibraryFolder extends TopLevelFolder {
   cover: FolderCover | null
   /** The short silent clip the homepage plays inside the picture, or null (see folder-preview.ts) */
   preview: FolderPreview | null
+  /** true for the generated "lessons outside every folder" entry (see LOOSE_FOLDER_NAME) */
+  isLoose?: boolean
 }
 
 export interface Library {
@@ -376,7 +387,65 @@ async function loadLibrary(options: LoadOptions): Promise<Library> {
     }),
   )
 
-  return { folders, partial }
+  const loose = await looseFolder(revalidate, folders)
+  return { folders: loose ? [...folders, loose] : folders, partial }
+}
+
+/** The generated folder for lessons outside every Vimeo folder, or null when there are none. Never throws. */
+async function looseFolder(revalidate: number, folders: LibraryFolder[]): Promise<LibraryFolder | null> {
+  // A real folder with the same name wins: its lessons are already listed.
+  if (folders.some((f) => f.name === LOOSE_FOLDER_NAME)) return null
+  let items: Lesson[]
+  try {
+    items = await listVimeoLooseLessons(revalidate)
+  } catch (error) {
+    logFailure('could not load lessons outside folders', error)
+    return null
+  }
+  const listed = new Set(folders.flatMap((f) => f.lessons.map((l) => l.id)))
+  items = items.filter((l) => !listed.has(l.id))
+  if (items.length === 0) return null
+
+  const oldestFirst = [...items].sort(byNewest).reverse()
+  const lessons: LibraryLesson[] = items
+    .map((lesson) => {
+      const fallback = looksLikeFilename(lesson.title)
+      return {
+        ...lesson,
+        title: fallback ? `${LOOSE_FOLDER_NAME} · שיעור ${oldestFirst.indexOf(lesson) + 1}` : lesson.title,
+        vimeoTitle: lesson.title,
+        titleIsFallback: fallback,
+        folderName: LOOSE_FOLDER_NAME,
+        category: null,
+        href: lessonHref(LOOSE_FOLDER_NAME, lesson.id),
+      }
+    })
+    .sort(byNewest)
+
+  return {
+    uri: '',
+    name: LOOSE_FOLDER_NAME,
+    created_time: '',
+    modified_time: '',
+    videoCount: lessons.length,
+    isTopLevel: true,
+    ancestors: [],
+    subfolderCount: 0,
+    subfolderNames: [],
+    totalVideoCount: lessons.length,
+    subtitle: LOOSE_FOLDER_SUBTITLE,
+    sortOrder: Number.MAX_SAFE_INTEGER,
+    image_url: null,
+    isVisible: true,
+    previewSetting: { videoId: null, start: null, enabled: false },
+    metadata: { description: LOOSE_FOLDER_SUBTITLE },
+    href: folderHref(LOOSE_FOLDER_NAME),
+    subfolders: [],
+    lessons,
+    cover: resolveFolderCover(LOOSE_FOLDER_NAME, null, lessons, null),
+    preview: null,
+    isLoose: true,
+  }
 }
 
 /**

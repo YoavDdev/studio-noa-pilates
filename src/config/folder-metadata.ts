@@ -21,6 +21,7 @@ const FOLDER_DEFAULTS: Record<string, FolderDefaults> = {
   'עשו את זה בבית !': { subtitle: 'תרגילים קלים לביצוע בבית', order: 2 },
   'פיטנס': { subtitle: 'שיעורי פיטנס אנרגטיים', order: 3 },
   'פלייסטיק שעורים קצרים': { subtitle: 'שיעורים קצרים עם מקל פלייסטיק', order: 4 },
+  'פיתולים ונהנים': { subtitle: 'פיתולים לשחרור הגב', order: DEFAULT_FOLDER_ORDER },
   'סדנאות': { subtitle: 'סדנאות מיוחדות ותכנים לימודיים', order: 999 },
   'שיעור מלא מתוך הסטודיו': { subtitle: 'שיעורים מלאים מהסטודיו', order: 999 },
 
@@ -37,6 +38,9 @@ const FOLDER_DEFAULTS: Record<string, FolderDefaults> = {
   'חיזוק זרועות וקיר': { subtitle: 'חיזוק זרועות בעזרת הקיר', order: 999 },
   'חישוק': { subtitle: 'תרגילים עם חישוק', order: 999 },
   'משקולות': { subtitle: 'תרגילים עם משקולות', order: 999 },
+  'שיעורי כסא': { subtitle: 'שיעורים עם כיסא', order: 999 },
+  'כדור קטן': { subtitle: 'תרגילים עם כדור קטן', order: 999 },
+  'אתן והקרקע': { subtitle: 'שיעורי רצפה, בלי אביזרים', order: 999 },
 }
 
 export function getFolderDefaults(folderName: string): FolderDefaults {

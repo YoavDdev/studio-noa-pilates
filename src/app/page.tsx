@@ -47,7 +47,10 @@ async function loadFolders(): Promise<HomeFolder[] | null> {
   // an admin image can show a still from its own lessons (see folder-covers.ts).
   const library = await getLibrary()
   if (library && library.folders.length > 0) {
-    return library.folders.map((f) => ({
+    // The generated "lessons outside every folder" entry is for the library only, not a homepage card.
+    return library.folders
+      .filter((f) => !f.isLoose)
+      .map((f) => ({
       name: f.name,
       href: f.href,
       subtitle: f.subtitle,
