@@ -94,7 +94,7 @@ export const CONTACT: {
 } = {
   email: 'guralnikn@gmail.com',
   whatsapp: null, // TODO(noa): WhatsApp number
-  instagram: null, // TODO(noa): Instagram profile URL
+  instagram: 'https://www.instagram.com/studio_noa_movment/',
 }
 
 /**
