@@ -56,7 +56,9 @@ export function FinalCta() {
       </Magnetic>
       {!user && (
         <p>
-          <span dir="ltr">{FINAL.note.month}</span> לחודש או <span dir="ltr">{FINAL.note.year}</span> לשנה · ביטול
+          {FINAL.trialNote}
+          <br />
+          אחר כך <span dir="ltr">{FINAL.note.month}</span> לחודש או <span dir="ltr">{FINAL.note.year}</span> לשנה · ביטול
           בכל עת
         </p>
       )}

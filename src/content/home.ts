@@ -9,6 +9,7 @@
  * edited in the admin (folder_settings).
  * Prices: src/config/site.ts.
  */
+import { TRIAL_DAYS } from '@/lib/access'
 import { PRICES } from '@/config/site'
 
 const shekel = (n: number) => `⁦₪${n.toLocaleString('en-US')}⁩` // isolates the LTR number inside RTL text
@@ -200,7 +201,7 @@ export const PRICING = {
   num: '05',
   label: 'מנויים',
   titleLines: ['בחרי את', 'המנוי שלך'],
-  lead: 'גישה בלתי מוגבלת לכל השיעורים — ביטול בכל עת.',
+  lead: `מתחילים ב־${TRIAL_DAYS} ימי ניסיון חינם, בלי פרטי תשלום. אחר כך — גישה בלתי מוגבלת לכל השיעורים, וביטול בכל עת.`,
   plans: [
     {
       id: 'monthly',
@@ -288,6 +289,7 @@ export const FINAL = {
   label: 'המזרן מחכה', // TODO(noa): confirm
   titleLines: ['להתאהב', 'בעצמך מחדש'],
   guestCta: 'התחילי מסע',
+  trialNote: `${TRIAL_DAYS} ימי ניסיון חינם · בלי פרטי תשלום`,
   memberCta: 'המשיכי לתרגל',
   note: {
     month: shekel(PRICES.monthly),

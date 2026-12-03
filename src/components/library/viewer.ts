@@ -1,5 +1,6 @@
 // SERVER ONLY — who is looking at the library, and may they watch lessons?
 import { cache } from 'react'
+import { resolveAccess } from '@/lib/access'
 import { getCurrentUserProfile, hasAccessToPremiumContent } from '@/lib/auth-helpers'
 
 export interface Viewer {
@@ -13,6 +14,10 @@ export interface Viewer {
    * Any failure counts as "no access".
    */
   hasAccess: boolean
+  /** Inside the free trial: how long is left. Display only — access is `hasAccess`. */
+  trial: { daysLeft: number; endsAt: string } | null
+  /** The free trial ran out and no subscription followed. Display only. */
+  trialExpired: boolean
 }
 
 export const getViewer = cache(async (): Promise<Viewer> => {
@@ -27,5 +32,12 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     }),
   ])
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || null
-  return { userId: profile?.id ?? null, firstName, hasAccess: hasAccess === true }
+  const access = resolveAccess(profile)
+  return {
+    userId: profile?.id ?? null,
+    firstName,
+    hasAccess: hasAccess === true,
+    trial: hasAccess === true && access.kind === 'trial' ? { daysLeft: access.daysLeft, endsAt: access.endsAt } : null,
+    trialExpired: hasAccess !== true && access.kind === 'trial_expired',
+  }
 })

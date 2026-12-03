@@ -72,7 +72,7 @@ export default async function LessonPage({ params, searchParams }: Props) {
   if (!viewer.hasAccess) {
     return (
       <PageShell width="content" eyebrow="ספריית השיעורים" title={name}>
-        <Paywall backHref={backHref} backLabel={backLabel} />
+        <Paywall backHref={backHref} backLabel={backLabel} trialExpired={viewer.trialExpired} />
       </PageShell>
     )
   }

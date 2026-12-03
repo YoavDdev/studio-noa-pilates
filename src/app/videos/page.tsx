@@ -1,4 +1,5 @@
 // /videos — library home: greeting, continue-watching, folders bento, one rail per folder.
+import { formatHebrewDate, trialRemainingText } from '@/lib/access'
 import type { Metadata } from 'next'
 import { ButtonLink, LockIcon, PageShell, Rail, Section, SectionHead } from '@/components/site'
 import { FolderBento } from '@/components/library/FolderBento'
@@ -81,9 +82,30 @@ export default async function VideosPage() {
             {/* TODO(noa): confirm */}
             <p>
               <LockIcon />
-              <span>אפשר לעיין בכל הספרייה. הצפייה בשיעורים פתוחה למנויות.</span>
+              <span>
+                {viewer.trialExpired
+                  ? 'תקופת הניסיון שלך הסתיימה, ולא חויבת בדבר. אפשר לעיין בכל הספרייה, והצפייה בשיעורים נפתחת מחדש עם מנוי.'
+                  : 'אפשר לעיין בכל הספרייה. הצפייה בשיעורים פתוחה למנויות.'}
+              </span>
             </p>
             <ButtonLink href="/packages" size="sm" arrow>
+              למסלולי המנוי
+            </ButtonLink>
+          </div>
+        </Section>
+      )}
+
+      {viewer.trial && (
+        <Section size="compact" label="תקופת ניסיון">
+          <div className="lib-access">
+            <p>
+              <span>
+                <strong>את בתקופת הניסיון — {trialRemainingText(viewer.trial.daysLeft)}.</strong> כל השיעורים פתוחים
+                בפנייך עד {formatHebrewDate(viewer.trial.endsAt)}. בסיום הניסיון לא יתבצע שום חיוב; כדי להמשיך
+                לתרגל בוחרים מנוי.
+              </span>
+            </p>
+            <ButtonLink href="/packages" size="sm" variant="secondary" arrow>
               למסלולי המנוי
             </ButtonLink>
           </div>
