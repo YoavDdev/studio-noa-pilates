@@ -70,11 +70,10 @@ export const SEO = {
 } as const
 
 /**
- * Noa's physical studio. Classes there are booked and paid for on her Lee page, separately from
- * the online subscription — this site only points to it (homepage section + footer link).
+ * Noa's physical studio. Face-to-face lessons (private and group) are arranged with her directly,
+ * by WhatsApp or phone — see the homepage section #studio. (Her Lee booking page closed, 2026-12.)
  */
 export const STUDIO = {
-  bookingUrl: 'https://lee.co.il/b/7f6EJ',
   address: 'משה לוי 16, ראשון לציון',
   street: 'משה לוי 16',
   city: 'ראשון לציון',

@@ -57,7 +57,7 @@ export const ABOUT = {
   titleLines: ['נעים', 'להכיר'],
   lead: 'אמא לשניים, בת 34, חיה את עולם התנועה מגיל 4.',
   body: 'מ-2015 נכנסתי להדריך אינספור אנשים ולטפל ממקום של הקשבה, הנאה ולא מאבק — ליצור חיבור של הרמוניה, אהבה וריפוי. יציאה לחקירה וגילויים, לשחרר את האוטומט שאנחנו חיים בו.',
-  // Facts from her studio page (lee.co.il/b/7f6EJ); wording approved by the owner 2026-12-03.
+  // Facts from her former studio booking page; wording approved by the owner 2026-12-03.
   more: 'היום אני מלמדת בסטודיו שלי בראשון לציון: פילאטיס מזרן לכל הרמות, שיעורים לנשים בהריון ואחרי לידה, פלייסטיק ויוגה. את אותה גישה הבאתי גם לכאן — ספרייה של שיעורים מוקלטים, שאפשר לתרגל איתה בבית, בזמן שמתאים לך ובקצב שלך.',
   facts: [
     { label: 'בתנועה מגיל', value: '4' },
@@ -256,13 +256,16 @@ export const FAQ = {
   ],
 }
 
-/** The physical studio: a pointer to the booking page only (see STUDIO in config/site.ts). */
+/** Face-to-face lessons: arranged with Noa directly, by WhatsApp or phone (page.tsx #studio). */
 export const STUDIO_SECTION = {
   label: 'גם פנים אל פנים',
-  title: 'שיעורים בסטודיו, בראשון לציון',
-  body: 'חוץ מהשיעורים המוקלטים כאן באתר, אני מלמדת גם בסטודיו שלי. את לוח השיעורים וההרשמה תמצאי בעמוד הסטודיו.',
-  cta: 'ללוח השיעורים ולהרשמה',
-  note: 'ההרשמה והתשלום לשיעורים בסטודיו נעשים בעמוד הסטודיו, בנפרד מהמנוי לאתר.',
+  title: 'שיעורים פרטיים וקבוצתיים',
+  body: 'חוץ מהשיעורים המוקלטים כאן באתר, אני מלמדת גם פנים אל פנים — שיעור פרטי שמותאם רק לך, או שיעור בקבוצה קטנה. כתבי לי או התקשרי, ונמצא יחד את מה שמתאים לך.',
+  whatsappCta: 'לכתוב לי בוואטסאפ',
+  /** Opens in the chat, ready to send */
+  whatsappText: 'היי נועה, אשמח לשמוע פרטים על שיעורים פרטיים / קבוצתיים',
+  callCta: 'להתקשר',
+  note: 'אני חוזרת לכל הודעה באופן אישי. השיעורים האלה נקבעים מולי, בנפרד מהמנוי לאתר.',
 }
 
 export const CONTACT_SECTION = {

@@ -19,7 +19,7 @@ import {
 } from '@/components/site'
 import { LogoWindow } from '@/components/home/LogoWindow'
 import { StructuredData } from '@/components/site/StructuredData'
-import { BRAND, STUDIO } from '@/config/site'
+import { BRAND, CONTACT, LEGAL } from '@/config/site'
 import {
   ABOUT,
   CONTACT_SECTION,
@@ -431,7 +431,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ═════════ STUDIO — pointer to the booking page of the physical studio ═════════ */}
+      {/* ═════════ FACE TO FACE — private and group lessons, arranged with her by WhatsApp or phone ═════════ */}
       <section id="studio" className="ng-section home-studio" data-size="compact" data-rule aria-labelledby="home-studio-title">
         <div className="ng-wrap home-studio-grid">
           <div className="home-studio-text">
@@ -441,10 +441,26 @@ export default async function HomePage() {
             </Reveal>
           </div>
           <Reveal className="home-studio-side" delay={1}>
-            <p className="home-studio-address">{STUDIO.address}</p>
-            <ButtonLink href={STUDIO.bookingUrl} arrow>
-              {STUDIO_SECTION.cta}
-            </ButtonLink>
+            {LEGAL.phone && (
+              <a className="home-studio-phone" href={`tel:${LEGAL.phone.replace(/\D/g, '')}`} dir="ltr">
+                {LEGAL.phone}
+              </a>
+            )}
+            <div className="home-studio-actions">
+              {CONTACT.whatsapp && (
+                <ButtonLink
+                  href={`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(STUDIO_SECTION.whatsappText)}`}
+                  arrow
+                >
+                  {STUDIO_SECTION.whatsappCta}
+                </ButtonLink>
+              )}
+              {LEGAL.phone && (
+                <ButtonLink href={`tel:${LEGAL.phone.replace(/\D/g, '')}`} variant="secondary">
+                  {STUDIO_SECTION.callCta}
+                </ButtonLink>
+              )}
+            </div>
             <p className="home-studio-note">{STUDIO_SECTION.note}</p>
           </Reveal>
         </div>
