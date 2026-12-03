@@ -120,7 +120,7 @@ export const CONTACT: {
  * NOTE: the documents were written in good faith from Israeli law and common
  * practice. They have NOT been reviewed by a lawyer.
  */
-export const LEGAL_VERSION = '2026-12-02'
+export const LEGAL_VERSION = '2026-12-03'
 
 /**
  * Business identity shown in the legal documents. While a value is `null` the

@@ -294,7 +294,7 @@ export function ProfileView({
             )}
             {fixedTerm && (
               <p className="acct-small">
-                רוצה לסיים את המנוי לפני הזמן? אפשר לבקש ביטול והחזר יחסי ב<Link href="/cancel" className="acct-link">עמוד ביטול המנוי</Link>.
+                המנוי השנתי מסתיים מעצמו בסוף השנה, בלי חיוב נוסף. אין החזר כספי על ביטול באמצע התקופה — הפירוט ב<Link href="/terms#cancel" className="acct-link">תקנון</Link>.
               </p>
             )}
             {access.kind === 'active' && hasPayPalSubscription && !cancelAvailable && !fixedTerm && (

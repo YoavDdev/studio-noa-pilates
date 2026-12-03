@@ -32,7 +32,7 @@ export function CancelRequestForm() {
       `*** ${SUBJECT} ***`,
       `כתובת האימייל של החשבון: ${email.trim()}`,
       when === 'now'
-        ? 'מועד: לסיים את המנוי מיד, עם החזר יחסי על יתרת התקופה ששולמה.'
+        ? 'מועד: ביטול העסקה בתוך 14 ימים מההצטרפות (לבדוק את תאריך ההצטרפות; החזר לפי התקנון).'
         : 'מועד: לעצור את החידוש; הגישה נשארת עד סוף התקופה ששולמה.',
       note.trim() ? `הערות: ${note.trim()}` : null,
       `נשלח מטופס ביטול המנוי באתר, ${new Date().toISOString()}`,
@@ -83,9 +83,9 @@ export function CancelRequestForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
-      <Field as="select" label="מתי לסיים את המנוי" name="when" value={when} onChange={(e) => setWhen(e.target.value as 'period_end' | 'now')}>
+      <Field as="select" label="מה לבטל" name="when" value={when} onChange={(e) => setWhen(e.target.value as 'period_end' | 'now')}>
         <option value="period_end">בסוף התקופה ששולמה — הגישה נשארת עד אז</option>
-        <option value="now">מיד — עם החזר יחסי על יתרת התקופה</option>
+        <option value="now">הצטרפתי ב-14 הימים האחרונים ואני מבקשת לבטל את העסקה</option>
       </Field>
       <Field
         as="textarea"
