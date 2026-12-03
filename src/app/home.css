@@ -830,9 +830,10 @@
   font-size: 0.8125rem;
   color: var(--color-muted);
 }
+/* Phones and tablets: the quote stands alone (her small portrait sits by the signature).
+   A half-width photo under it read as a separate, lopsided section. */
 .home-quote-media {
-  width: 52%;
-  margin-inline-start: auto;
+  display: none;
 }
 
 @media (min-width: 1024px) {
@@ -851,6 +852,7 @@
     font-weight: var(--weight-display);
   }
   .home-quote-media {
+    display: block;
     grid-column: 10 / 13;
     width: 100%;
   }
